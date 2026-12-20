@@ -1,0 +1,591 @@
+
+:root {
+    --liquidity-bg: #080d18;
+    --liquidity-surface: #101827;
+    --liquidity-surface-light: #172235;
+    --liquidity-border: rgba(255, 255, 255, 0.08);
+    --liquidity-text: #f4f7fb;
+    --liquidity-muted: #91a0b5;
+    --liquidity-primary: #8b7cff;
+    --liquidity-primary-hover: #a397ff;
+    --liquidity-success: #36d399;
+    --liquidity-danger: #fb7185;
+    --liquidity-radius: 18px;
+    --liquidity-container: 1180px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+body {
+    margin: 0;
+    background: var(--liquidity-bg);
+    color: var(--liquidity-text);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    line-height: 1.6;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    cursor: pointer;
+}
+
+.container {
+    width: min(
+        calc(100% - 40px),
+        var(--liquidity-container)
+    );
+    margin-inline: auto;
+}
+
+/* Hero */
+
+.hero-section {
+    position: relative;
+    overflow: hidden;
+    padding: 100px 0 90px;
+    border-bottom: 1px solid var(--liquidity-border);
+    background:
+        radial-gradient(
+            ellipse at 80% 10%,
+            rgba(139, 124, 255, 0.17),
+            transparent 45%
+        ),
+        radial-gradient(
+            ellipse at 10% 90%,
+            rgba(54, 211, 153, 0.08),
+            transparent 40%
+        ),
+        var(--liquidity-bg);
+}
+
+.hero-content {
+    max-width: 720px;
+}
+
+.section-label {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: var(--liquidity-primary);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.hero-content h1 {
+    margin: 0 0 20px;
+    font-size: clamp(38px, 7vw, 68px);
+    font-weight: 800;
+    letter-spacing: -2.5px;
+    line-height: 1.08;
+}
+
+.hero-content > p {
+    max-width: 610px;
+    margin: 0;
+    color: var(--liquidity-muted);
+    font-size: 17px;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+/* Buttons */
+
+.btn {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+    transform: none;
+}
+
+.btn-primary {
+    background: var(--liquidity-primary);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: var(--liquidity-primary-hover);
+}
+
+.btn-secondary {
+    border-color: var(--liquidity-border);
+    background: var(--liquidity-surface);
+    color: var(--liquidity-text);
+}
+
+.btn-secondary:hover {
+    border-color: var(--liquidity-primary);
+}
+
+/* Sections */
+
+.overview-section,
+.pools-section,
+.my-liquidity-section,
+.liquidity-actions-section,
+.locker-section {
+    padding: 75px 0;
+    border-bottom: 1px solid var(--liquidity-border);
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.section-heading h2 {
+    margin: 0;
+    font-size: clamp(25px, 4vw, 34px);
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.section-heading p {
+    margin: 8px 0 0;
+    color: var(--liquidity-muted);
+    font-size: 14px;
+}
+
+/* Network status */
+
+.status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--liquidity-border);
+    border-radius: 30px;
+    background: var(--liquidity-surface);
+    color: var(--liquidity-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.status-indicator::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--liquidity-muted);
+    content: "";
+}
+
+/* Statistics */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.stat-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--liquidity-border);
+    border-radius: var(--liquidity-radius);
+    background: var(--liquidity-surface);
+}
+
+.stat-card span,
+.stat-card small {
+    display: block;
+    color: var(--liquidity-muted);
+    font-size: 13px;
+}
+
+.stat-card strong {
+    display: block;
+    overflow-wrap: anywhere;
+    margin: 14px 0 4px;
+    font-size: clamp(23px, 3vw, 32px);
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.stat-card small {
+    font-size: 11px;
+}
+
+/* Pool toolbar */
+
+.pool-toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.pool-toolbar input,
+.pool-toolbar select {
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 1px solid var(--liquidity-border);
+    border-radius: 12px;
+    outline: none;
+    background: var(--liquidity-surface);
+    color: var(--liquidity-text);
+}
+
+.pool-toolbar input {
+    flex: 1;
+    min-width: 0;
+}
+
+.pool-toolbar input::placeholder {
+    color: var(--liquidity-muted);
+}
+
+.pool-toolbar input:focus,
+.pool-toolbar select:focus {
+    border-color: var(--liquidity-primary);
+}
+
+/* Pool and position lists */
+
+.pool-list,
+.position-list,
+.locker-list {
+    display: grid;
+    gap: 14px;
+}
+
+.pool-card,
+.position-card,
+.locker-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px;
+    border: 1px solid var(--liquidity-border);
+    border-radius: var(--liquidity-radius);
+    background: var(--liquidity-surface);
+    transition: border-color 0.2s ease;
+}
+
+.pool-card:hover,
+.position-card:hover,
+.locker-card:hover {
+    border-color: rgba(139, 124, 255, 0.55);
+}
+
+.pool-card h3,
+.position-card h3,
+.locker-card h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.pool-card p,
+.position-card p,
+.locker-card p {
+    margin: 5px 0 0;
+    color: var(--liquidity-muted);
+    font-size: 13px;
+}
+
+.pool-details,
+.position-details,
+.locker-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+}
+
+.pool-detail,
+.position-detail,
+.locker-detail {
+    min-width: 90px;
+}
+
+.pool-detail span,
+.position-detail span,
+.locker-detail span {
+    display: block;
+    color: var(--liquidity-muted);
+    font-size: 11px;
+}
+
+.pool-detail strong,
+.position-detail strong,
+.locker-detail strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+}
+
+/* Action cards */
+
+.action-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.action-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px;
+    border: 1px solid var(--liquidity-border);
+    border-radius: var(--liquidity-radius);
+    background:
+        linear-gradient(
+            145deg,
+            rgba(139, 124, 255, 0.08),
+            transparent 60%
+        ),
+        var(--liquidity-surface);
+}
+
+.action-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    margin-bottom: 20px;
+    border-radius: 14px;
+    background: rgba(139, 124, 255, 0.15);
+    color: var(--liquidity-primary);
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.action-card h3 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.action-card p {
+    flex: 1;
+    margin: 10px 0 22px;
+    color: var(--liquidity-muted);
+    font-size: 14px;
+}
+
+/* Empty and loading states */
+
+.empty-state {
+    display: flex;
+    min-height: 150px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    border: 1px dashed var(--liquidity-border);
+    border-radius: var(--liquidity-radius);
+    color: var(--liquidity-muted);
+    text-align: center;
+}
+
+.empty-state p {
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.loading-indicator {
+    width: 25px;
+    height: 25px;
+    border: 3px solid var(--liquidity-border);
+    border-top-color: var(--liquidity-primary);
+    border-radius: 50%;
+    animation: liquidity-spin 0.8s linear infinite;
+}
+
+@keyframes liquidity-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Notifications */
+
+.notification-container {
+    position: fixed;
+    z-index: 1000;
+    right: 20px;
+    bottom: 20px;
+    display: grid;
+    width: min(360px, calc(100% - 40px));
+    gap: 10px;
+}
+
+.notification {
+    padding: 15px 18px;
+    border: 1px solid var(--liquidity-border);
+    border-radius: 12px;
+    background: var(--liquidity-surface-light);
+    color: var(--liquidity-text);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+    font-size: 13px;
+}
+
+/* Disclaimer */
+
+.disclaimer-section {
+    padding: 28px 0;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.disclaimer-section p {
+    max-width: 900px;
+    margin: 0 auto;
+    color: var(--liquidity-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pool-card,
+    .position-card,
+    .locker-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    .container {
+        width: min(calc(100% - 28px), var(--liquidity-container));
+    }
+
+    .hero-section {
+        padding: 75px 0 65px;
+    }
+
+    .hero-content h1 {
+        letter-spacing: -1.5px;
+    }
+
+    .hero-content > p {
+        font-size: 15px;
+    }
+
+    .hero-actions {
+        flex-direction: column;
+    }
+
+    .hero-actions .btn {
+        width: 100%;
+    }
+
+    .overview-section,
+    .pools-section,
+    .my-liquidity-section,
+    .liquidity-actions-section,
+    .locker-section {
+        padding: 52px 0;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 17px;
+    }
+
+    .stat-card strong {
+        font-size: 23px;
+    }
+
+    .pool-toolbar {
+        flex-direction: column;
+    }
+
+    .pool-toolbar input,
+    .pool-toolbar select {
+        width: 100%;
+    }
+
+    .pool-details,
+    .position-details,
+    .locker-details {
+        width: 100%;
+        gap: 18px;
+    }
+
+    .pool-card,
+    .position-card,
+    .locker-card {
+        padding: 18px;
+    }
+
+    .action-card {
+        padding: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
