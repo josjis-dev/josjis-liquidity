@@ -1,4 +1,3 @@
-
 :root {
     --liquidity-bg: #080d18;
     --liquidity-surface: #101827;
@@ -169,8 +168,7 @@ button {
 .overview-section,
 .pools-section,
 .my-liquidity-section,
-.liquidity-actions-section,
-.locker-section {
+.liquidity-actions-section {
     padding: 75px 0;
     border-bottom: 1px solid var(--liquidity-border);
 }
@@ -291,15 +289,13 @@ button {
 /* Pool and position lists */
 
 .pool-list,
-.position-list,
-.locker-list {
+.position-list {
     display: grid;
     gap: 14px;
 }
 
 .pool-card,
-.position-card,
-.locker-card {
+.position-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -312,51 +308,44 @@ button {
 }
 
 .pool-card:hover,
-.position-card:hover,
-.locker-card:hover {
+.position-card:hover {
     border-color: rgba(139, 124, 255, 0.55);
 }
 
 .pool-card h3,
-.position-card h3,
-.locker-card h3 {
+.position-card h3 {
     margin: 0;
     font-size: 16px;
 }
 
 .pool-card p,
-.position-card p,
-.locker-card p {
+.position-card p {
     margin: 5px 0 0;
     color: var(--liquidity-muted);
     font-size: 13px;
 }
 
 .pool-details,
-.position-details,
-.locker-details {
+.position-details {
     display: flex;
     flex-wrap: wrap;
     gap: 28px;
 }
 
 .pool-detail,
-.position-detail,
-.locker-detail {
+.position-detail {
     min-width: 90px;
 }
 
 .pool-detail span,
-.position-detail span,
-.locker-detail span {
+.position-detail span {
     display: block;
     color: var(--liquidity-muted);
     font-size: 11px;
 }
 
 .pool-detail strong,
-.position-detail strong,
-.locker-detail strong {
+.position-detail strong {
     display: block;
     margin-top: 4px;
     font-size: 14px;
@@ -366,7 +355,7 @@ button {
 
 .action-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
 }
 
@@ -495,8 +484,7 @@ button {
     }
 
     .pool-card,
-    .position-card,
-    .locker-card {
+    .position-card {
         align-items: flex-start;
         flex-direction: column;
     }
@@ -530,8 +518,7 @@ button {
     .overview-section,
     .pools-section,
     .my-liquidity-section,
-    .liquidity-actions-section,
-    .locker-section {
+    .liquidity-actions-section {
         padding: 52px 0;
     }
 
@@ -562,15 +549,13 @@ button {
     }
 
     .pool-details,
-    .position-details,
-    .locker-details {
+    .position-details {
         width: 100%;
         gap: 18px;
     }
 
     .pool-card,
-    .position-card,
-    .locker-card {
+    .position-card {
         padding: 18px;
     }
 
