@@ -13,7 +13,7 @@
 * Security:
 * - No hardcoded contract addresses.
 * - No fabricated liquidity statistics.
-* - No transaction execution before DEX integration is verified.
+* - No liquidity transactions before DEX integration is verified.
     */
 
 import {
@@ -37,23 +37,33 @@ const state = {
 initialized: false,
 config: null,
 wallet: null,
+pool: null,
 unsubscribeWallet: null,
-pool: null
+listenersInitialized: false
 };
+
+// ============================================================
+// DOM SELECTORS
+// ============================================================
 
 const SELECTORS = {
 connectButton: "#connect-wallet",
 networkStatus: "#network-status",
+
 totalTvl: "#total-tvl",
 totalPools: "#total-pools",
 tradingVolume: "#trading-volume",
 activeProviders: "#active-providers",
+
 poolList: "#pool-list",
 poolSearch: "#pool-search",
 poolFilter: "#pool-filter",
+
 liquidityList: "#my-liquidity-list",
+
 addButton: "#add-liquidity",
 removeButton: "#remove-liquidity"
+
 };
 
 // ============================================================
@@ -80,6 +90,24 @@ return;
 
 button.textContent = text;
 button.disabled = disabled;
+
+}
+
+function showEmptyState(container, message) {
+if (!container) {
+return;
+}
+
+const paragraph = document.createElement("p");
+
+paragraph.textContent = message;
+
+const wrapper = document.createElement("div");
+
+wrapper.className = "empty-state";
+wrapper.appendChild(paragraph);
+
+container.replaceChildren(wrapper);
 
 }
 
@@ -146,15 +174,18 @@ if (
 
 const poolKey = liquidity.poolKey;
 
-if (!poolKey) {
+if (
+    !poolKey ||
+    typeof poolKey !== "object"
+) {
     throw new Error(
         "Liquidity pool key configuration is missing."
     );
 }
 
 /*
- * Zero address is valid for native currency and
- * for a pool configured without a hooks contract.
+ * Zero address is valid for native currency
+ * and for a pool without a hooks contract.
  */
 
 if (
@@ -232,6 +263,7 @@ const tokens = state.config?.tokens || {};
 for (const token of Object.values(tokens)) {
     if (
         token?.address &&
+        typeof token.address === "string" &&
         token.address.toLowerCase() === address.toLowerCase()
     ) {
         return token.symbol || "Unknown Token";
@@ -247,7 +279,7 @@ return "Unknown Token";
 }
 
 // ============================================================
-// LIQUIDITY POOL CONFIGURATION
+// LOAD POOL CONFIGURATION
 // ============================================================
 
 function loadPoolConfiguration() {
@@ -256,6 +288,7 @@ const poolKey = liquidity.poolKey;
 
 state.pool = {
     id: liquidity.expectedPoolId,
+
     manager: liquidity.poolManager,
     reservesLens: liquidity.reservesLens,
 
@@ -271,6 +304,7 @@ state.pool = {
 
     fee: Number(poolKey.fee),
     tickSpacing: Number(poolKey.tickSpacing),
+
     hooks: poolKey.hooks
 };
 
@@ -317,16 +351,15 @@ const matchesSearch =
     pool.id.toLowerCase().includes(searchTerm);
 
 /*
- * No pool is marked active until its on-chain
- * existence and status have been verified.
+ * The pool remains unverified until its
+ * on-chain existence and status are checked.
  */
 
 if (!matchesSearch || filter === "active") {
-    container.innerHTML = `
-        <div class="empty-state">
-            <p>No verified liquidity pools match this filter.</p>
-        </div>
-    `;
+    showEmptyState(
+        container,
+        "No verified liquidity pools match this filter."
+    );
 
     return;
 }
@@ -335,51 +368,57 @@ const feePercentage = (
     pool.fee / 10000
 ).toFixed(4);
 
-container.innerHTML = `
-    <article class="pool-card">
+const card = document.createElement("article");
 
-        <div>
-            <h3>${escapeHTML(pairName)}</h3>
+card.className = "pool-card";
 
-            <p>
-                Configured pool · On-chain status not verified
-            </p>
+card.innerHTML = `
+    <div>
+        <h3>${escapeHTML(pairName)}</h3>
 
-            <p>
-                Pool ID:
-                ${escapeHTML(pool.id.slice(0, 10))}...
-                ${escapeHTML(pool.id.slice(-8))}
-            </p>
-        </div>
-
-        <div class="pool-details">
-
-            <div class="pool-detail">
-                <span>Fee</span>
-                <strong>${escapeHTML(feePercentage)}%</strong>
-            </div>
-
-            <div class="pool-detail">
-                <span>Tick Spacing</span>
-                <strong>${escapeHTML(pool.tickSpacing)}</strong>
-            </div>
-
-            <div class="pool-detail">
-                <span>Status</span>
-                <strong>Unverified</strong>
-            </div>
-
-        </div>
-
-    </article>
-
-    <div class="empty-state">
         <p>
-            Live pool reserves, TVL, volume, and provider data
-            are not available yet.
+            Configured pool · On-chain status not verified
+        </p>
+
+        <p>
+            Pool ID:
+            ${escapeHTML(pool.id.slice(0, 10))}...
+            ${escapeHTML(pool.id.slice(-8))}
         </p>
     </div>
+
+    <div class="pool-details">
+
+        <div class="pool-detail">
+            <span>Fee</span>
+            <strong>${escapeHTML(feePercentage)}%</strong>
+        </div>
+
+        <div class="pool-detail">
+            <span>Tick Spacing</span>
+            <strong>${escapeHTML(pool.tickSpacing)}</strong>
+        </div>
+
+        <div class="pool-detail">
+            <span>Status</span>
+            <strong>Unverified</strong>
+        </div>
+
+    </div>
 `;
+
+const information = document.createElement("div");
+
+information.className = "empty-state";
+
+const message = document.createElement("p");
+
+message.textContent =
+    "Live pool reserves, TVL, volume, and provider data are not available yet.";
+
+information.appendChild(message);
+
+container.replaceChildren(card, information);
 
 }
 
@@ -388,6 +427,12 @@ container.innerHTML = `
 // ============================================================
 
 function renderWallet(snapshot) {
+if (!snapshot || typeof snapshot !== "object") {
+throw new Error(
+"Invalid wallet session snapshot."
+);
+}
+
 state.wallet = snapshot;
 
 const connectButton = getElement(
@@ -398,7 +443,10 @@ const networkStatus = getElement(
     SELECTORS.networkStatus
 );
 
-if (!snapshot?.connected || !snapshot.address) {
+if (
+    !snapshot.connected ||
+    !snapshot.address
+) {
     setButtonState(
         connectButton,
         "Connect Wallet"
@@ -424,7 +472,8 @@ if (snapshot.correctNetwork) {
     );
 
     if (networkStatus) {
-        networkStatus.textContent = "Polygon Mainnet Connected";
+        networkStatus.textContent =
+            "Polygon Mainnet Connected";
     }
 
     renderConnectedPositions(snapshot);
@@ -454,17 +503,10 @@ const container = getElement(
 SELECTORS.liquidityList
 );
 
-if (!container) {
-    return;
-}
-
-container.innerHTML = `
-    <div class="empty-state">
-        <p>
-            Connect your wallet to view your liquidity positions.
-        </p>
-    </div>
-`;
+showEmptyState(
+    container,
+    "Connect your wallet to view your liquidity positions."
+);
 
 }
 
@@ -473,17 +515,10 @@ const container = getElement(
 SELECTORS.liquidityList
 );
 
-if (!container) {
-    return;
-}
-
-container.innerHTML = `
-    <div class="empty-state">
-        <p>
-            Please connect to Polygon Mainnet to continue.
-        </p>
-    </div>
-`;
+showEmptyState(
+    container,
+    "Please connect to Polygon Mainnet to continue."
+);
 
 }
 
@@ -496,18 +531,23 @@ if (!container) {
     return;
 }
 
-container.innerHTML = `
-    <div class="empty-state">
-        <p>
-            Wallet connected:
-            ${escapeHTML(snapshot.address)}
-        </p>
+const wrapper = document.createElement("div");
 
-        <p>
-            Liquidity position indexing has not been integrated yet.
-        </p>
-    </div>
-`;
+wrapper.className = "empty-state";
+
+const address = document.createElement("p");
+
+address.textContent =
+    `Wallet connected: ${snapshot.address}`;
+
+const information = document.createElement("p");
+
+information.textContent =
+    "Liquidity position indexing has not been integrated yet.";
+
+wrapper.append(address, information);
+
+container.replaceChildren(wrapper);
 
 }
 
@@ -517,10 +557,15 @@ container.innerHTML = `
 
 async function handleConnectWallet() {
 try {
-const snapshot = Core.Wallet.getSessionSnapshot();
+const snapshot =
+Core.Wallet.getSessionSnapshot();
 
-    if (snapshot.connected && !snapshot.correctNetwork) {
+    if (
+        snapshot.connected &&
+        !snapshot.correctNetwork
+    ) {
         Core.Wallet.openNetworkModal();
+
         return;
     }
 
@@ -533,7 +578,8 @@ const snapshot = Core.Wallet.getSessionSnapshot();
     );
 
     notify(
-        error?.message || "Unable to open wallet connection.",
+        error?.message ||
+        "Unable to open wallet connection.",
         "error"
     );
 }
@@ -563,7 +609,14 @@ renderWallet(initialSnapshot);
 state.unsubscribeWallet =
     Core.Wallet.subscribeSession(
         snapshot => {
-            renderWallet(snapshot);
+            try {
+                renderWallet(snapshot);
+            } catch (error) {
+                console.error(
+                    "[josjis Liquidity] Wallet update failed:",
+                    error
+                );
+            }
         },
         {
             emitCurrent: false
@@ -588,12 +641,10 @@ const section = getElement(
 SELECTORS.liquidityList
 );
 
-if (section) {
-    section.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
-}
+section?.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+});
 
 notify(
     "Liquidity position management is not available yet.",
@@ -607,8 +658,12 @@ notify(
 // ============================================================
 
 function initializeEventListeners() {
+if (state.listenersInitialized) {
+return;
+}
+
 const connectButton = getElement(
-SELECTORS.connectButton
+    SELECTORS.connectButton
 );
 
 const addButton = getElement(
@@ -652,6 +707,8 @@ filterInput?.addEventListener(
     renderPool
 );
 
+state.listenersInitialized = true;
+
 }
 
 // ============================================================
@@ -694,6 +751,11 @@ try {
         error
     );
 
+    if (typeof state.unsubscribeWallet === "function") {
+        state.unsubscribeWallet();
+        state.unsubscribeWallet = null;
+    }
+
     setText(
         SELECTORS.networkStatus,
         "Initialization Failed"
@@ -703,22 +765,14 @@ try {
         SELECTORS.poolList
     );
 
-    if (poolContainer) {
-        poolContainer.innerHTML = `
-            <div class="empty-state">
-                <p>
-                    Unable to initialize the Liquidity Center.
-                </p>
-
-                <p>
-                    Please refresh the page or try again later.
-                </p>
-            </div>
-        `;
-    }
+    showEmptyState(
+        poolContainer,
+        "Unable to initialize the Liquidity Center. Please refresh the page or try again later."
+    );
 
     notify(
-        error?.message || "Application initialization failed.",
+        error?.message ||
+        "Application initialization failed.",
         "error"
     );
 }
@@ -732,8 +786,10 @@ try {
 function cleanupApplication() {
 if (typeof state.unsubscribeWallet === "function") {
 state.unsubscribeWallet();
-state.unsubscribeWallet = null;
+
+    state.unsubscribeWallet = null;
 }
+
 }
 
 // ============================================================
