@@ -1,185 +1,258 @@
-
 /**
- * Shared UI components for the josjis Liquidity Center.
- *
- * Responsibilities:
- * - Load the centralized josjis header.
- * - Load the centralized josjis footer.
- * - Provide notification utilities.
- * - Provide reusable HTML escaping.
- */
+
+* Shared UI components for the josjis Liquidity Center.
+* 
+* Responsibilities:
+* - Initialize the centralized josjis header.
+* - Initialize the centralized josjis footer.
+* - Wait for shared components to finish rendering.
+* - Provide notification utilities.
+* - Provide reusable HTML escaping.
+    */
 
 const COMPONENTS = {
-    headerUrl: "https://josjis.dev/assets/js/header.js",
-    footerUrl: "https://josjis.dev/assets/js/footer.js"
+headerUrl: "https://josjis.dev/assets/js/header.js",
+footerUrl: "https://josjis.dev/assets/js/footer.js"
 };
 
 const SELECTORS = {
-    header: "#site-header",
-    footer: "#site-footer",
-    notifications: "#app-notifications"
+header: "#site-header",
+footer: "#site-footer",
+notifications: "#app-notifications",
+renderedHeader: "#josjis-shared-header",
+renderedFooter: "#josjis-shared-footer"
 };
+
+const RENDER_TIMEOUT = 15000;
 
 let initializationPromise = null;
 
-/**
- * Escape HTML characters.
- *
- * @param {*} value
- * @returns {string}
- */
+// ============================================================
+// HTML UTILITIES
+// ============================================================
+
 export function escapeHTML(value) {
-    return String(value ?? "").replace(
-        /[&<>"']/g,
-        character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[character]
-    );
+return String(value ?? "").replace(
+/[&<>"']/g,
+character => ({
+"&": "&",
+"<": "<",
+">": ">",
+'"': """,
+"'": "'"
+})[character]
+);
 }
 
-/**
- * Get the notification container.
- *
- * @returns {HTMLElement}
- */
+// ============================================================
+// NOTIFICATION CONTAINER
+// ============================================================
+
 function getNotificationContainer() {
-    let container = document.querySelector(
-        SELECTORS.notifications
-    );
+let container = document.querySelector(
+SELECTORS.notifications
+);
 
-    if (!container) {
-        container = document.createElement("div");
+if (!container) {
+    container = document.createElement("div");
 
-        container.id = "app-notifications";
-        container.className = "notification-container";
-        container.setAttribute("aria-live", "polite");
-        container.setAttribute("aria-atomic", "true");
+    container.id = "app-notifications";
+    container.className = "notification-container";
+    container.setAttribute("aria-live", "polite");
+    container.setAttribute("aria-atomic", "true");
 
-        document.body.appendChild(container);
-    }
-
-    return container;
+    document.body.appendChild(container);
 }
 
-/**
- * Display a notification.
- *
- * @param {string} message
- * @param {"info"|"success"|"warning"|"error"} type
- */
+return container;
+
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+
 export function notify(message, type = "info") {
-    const container = getNotificationContainer();
+const container = getNotificationContainer();
 
-    const allowedTypes = [
-        "info",
-        "success",
-        "warning",
-        "error"
-    ];
+const allowedTypes = [
+    "info",
+    "success",
+    "warning",
+    "error"
+];
 
-    const notificationType = allowedTypes.includes(type)
-        ? type
-        : "info";
+const notificationType = allowedTypes.includes(type)
+    ? type
+    : "info";
 
-    const notification = document.createElement("div");
+const notification = document.createElement("div");
 
-    notification.className = `notification ${notificationType}`;
-    notification.textContent = String(message ?? "");
+notification.className = `notification ${notificationType}`;
+notification.textContent = String(message ?? "");
 
-    container.appendChild(notification);
+container.appendChild(notification);
 
-    window.setTimeout(() => {
-        notification.remove();
-    }, 4000);
+window.setTimeout(() => {
+    notification.remove();
+}, 4000);
+
+return notification;
+
 }
 
-/**
- * Load the centralized josjis header and footer.
- *
- * The central modules handle their own initialization.
- *
- * @returns {Promise<boolean>}
- */
-export async function initializeSharedLayout() {
-    if (initializationPromise) {
-        return initializationPromise;
-    }
+// ============================================================
+// WAIT FOR CENTRAL COMPONENT
+// ============================================================
 
-    initializationPromise = (async () => {
-        const headerTarget = document.querySelector(
-            SELECTORS.header
+function waitForElement(selector, timeout = RENDER_TIMEOUT) {
+const existingElement = document.querySelector(selector);
+
+if (existingElement) {
+    return Promise.resolve(existingElement);
+}
+
+return new Promise((resolve, reject) => {
+    let observer = null;
+
+    const timeoutId = window.setTimeout(() => {
+        observer?.disconnect();
+
+        reject(
+            new Error(
+                `Shared component rendering timed out: ${selector}`
+            )
         );
+    }, timeout);
 
-        const footerTarget = document.querySelector(
-            SELECTORS.footer
-        );
+    observer = new MutationObserver(() => {
+        const element = document.querySelector(selector);
 
-        if (!headerTarget || !footerTarget) {
-            throw new Error(
-                "Shared layout target elements were not found."
-            );
+        if (!element) {
+            return;
         }
 
-        headerTarget.setAttribute(
-            "data-josjis-header",
-            ""
-        );
+        window.clearTimeout(timeoutId);
+        observer.disconnect();
 
-        footerTarget.setAttribute(
-            "data-josjis-footer",
-            ""
-        );
-
-        await Promise.all([
-            import(COMPONENTS.headerUrl),
-            import(COMPONENTS.footerUrl)
-        ]);
-
-        return true;
-    })().catch(error => {
-        initializationPromise = null;
-
-        console.error(
-            "[josjis Liquidity] Shared layout initialization failed:",
-            error
-        );
-
-        notify(
-            "Unable to load the shared website layout.",
-            "error"
-        );
-
-        throw error;
+        resolve(element);
     });
 
-    return initializationPromise;
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+
+    const element = document.querySelector(selector);
+
+    if (element) {
+        window.clearTimeout(timeoutId);
+        observer.disconnect();
+
+        resolve(element);
+    }
+});
+
 }
 
-/**
- * Initialize shared components.
- */
-export async function initializeComponents() {
-    await initializeSharedLayout();
+// ============================================================
+// SHARED LAYOUT INITIALIZATION
+// ============================================================
 
-    console.info(
-        "[josjis Liquidity] Shared components initialized."
+export async function initializeSharedLayout() {
+if (initializationPromise) {
+return initializationPromise;
+}
+
+initializationPromise = (async () => {
+    const headerTarget = document.querySelector(
+        SELECTORS.header
     );
 
+    const footerTarget = document.querySelector(
+        SELECTORS.footer
+    );
+
+    if (!headerTarget || !footerTarget) {
+        throw new Error(
+            "Shared layout target elements were not found."
+        );
+    }
+
+    headerTarget.setAttribute(
+        "data-josjis-header",
+        ""
+    );
+
+    footerTarget.setAttribute(
+        "data-josjis-footer",
+        ""
+    );
+
+    await Promise.all([
+        import(COMPONENTS.headerUrl),
+        import(COMPONENTS.footerUrl)
+    ]);
+
+    const [header, footer] = await Promise.all([
+        waitForElement(SELECTORS.renderedHeader),
+        waitForElement(SELECTORS.renderedFooter)
+    ]);
+
+    if (
+        !header.querySelector(".site-header") ||
+        !footer.querySelector(".site-footer")
+    ) {
+        throw new Error(
+            "Shared header or footer markup is incomplete."
+        );
+    }
+
     return true;
+})().catch(error => {
+    initializationPromise = null;
+
+    console.error(
+        "[josjis Liquidity] Shared layout initialization failed:",
+        error
+    );
+
+    notify(
+        "Unable to load the shared website layout.",
+        "error"
+    );
+
+    throw error;
+});
+
+return initializationPromise;
+
 }
 
-/**
- * Expose public component utilities.
- */
+// ============================================================
+// COMPONENT INITIALIZATION
+// ============================================================
+
+export async function initializeComponents() {
+await initializeSharedLayout();
+
+console.info(
+    "[josjis Liquidity] Shared components initialized."
+);
+
+return true;
+
+}
+
+// ============================================================
+// PUBLIC API
+// ============================================================
+
 window.JosJisLiquidityComponents = Object.freeze({
-    escapeHTML,
-    notify,
-    initializeSharedLayout,
-    initializeComponents
+escapeHTML,
+notify,
+initializeSharedLayout,
+initializeComponents
 });
 
 export default window.JosJisLiquidityComponents;
