@@ -8,7 +8,7 @@
 * - Connect to the shared josjis Core.
 * - Synchronize wallet and network state.
 * - Display configured liquidity pool information.
-* - Provide safe application placeholders for unfinished features.
+* - Provide safe placeholders for unfinished features.
 * 
 * Security:
 * - No hardcoded contract addresses.
@@ -83,12 +83,22 @@ button.disabled = disabled;
 
 }
 
-function isValidAddress(address) {
-return (
-typeof address === "string" &&
-/^0x[a-fA-F0-9]{40}$/.test(address) &&
-!/^0x0{40}$/i.test(address)
-);
+// ============================================================
+// ADDRESS VALIDATION
+// ============================================================
+
+function isValidAddress(address, allowZero = false) {
+if (
+typeof address !== "string" ||
+!/^0x[a-fA-F0-9]{40}$/.test(address)
+) {
+return false;
+}
+
+const isZeroAddress = /^0x0{40}$/i.test(address);
+
+return allowZero || !isZeroAddress;
+
 }
 
 // ============================================================
@@ -136,11 +146,21 @@ if (
 
 const poolKey = liquidity.poolKey;
 
+if (!poolKey) {
+    throw new Error(
+        "Liquidity pool key configuration is missing."
+    );
+}
+
+/*
+ * Zero address is valid for native currency and
+ * for a pool configured without a hooks contract.
+ */
+
 if (
-    !poolKey ||
-    !isValidAddress(poolKey.currency0) ||
-    !isValidAddress(poolKey.currency1) ||
-    !isValidAddress(poolKey.hooks)
+    !isValidAddress(poolKey.currency0, true) ||
+    !isValidAddress(poolKey.currency1, true) ||
+    !isValidAddress(poolKey.hooks, true)
 ) {
     throw new Error(
         "Invalid configured liquidity pool key."
@@ -148,9 +168,21 @@ if (
 }
 
 if (
-    !Number.isSafeInteger(Number(poolKey.fee)) ||
-    Number(poolKey.fee) < 0 ||
-    Number(poolKey.fee) > 1000000
+    poolKey.currency0.toLowerCase() ===
+    poolKey.currency1.toLowerCase()
+) {
+    throw new Error(
+        "Pool currencies must be different."
+    );
+}
+
+const fee = Number(poolKey.fee);
+const tickSpacing = Number(poolKey.tickSpacing);
+
+if (
+    !Number.isSafeInteger(fee) ||
+    fee < 0 ||
+    fee > 1000000
 ) {
     throw new Error(
         "Invalid configured pool fee."
@@ -158,8 +190,8 @@ if (
 }
 
 if (
-    !Number.isSafeInteger(Number(poolKey.tickSpacing)) ||
-    Number(poolKey.tickSpacing) <= 0
+    !Number.isSafeInteger(tickSpacing) ||
+    tickSpacing <= 0
 ) {
     throw new Error(
         "Invalid configured pool tick spacing."
@@ -171,7 +203,7 @@ if (
     !isValidAddress(liquidity.reservesLens)
 ) {
     throw new Error(
-        "Invalid configured Uniswap V4 contract address."
+        "Invalid configured liquidity contract address."
     );
 }
 
@@ -202,8 +234,12 @@ for (const token of Object.values(tokens)) {
         token?.address &&
         token.address.toLowerCase() === address.toLowerCase()
     ) {
-        return token.symbol;
+        return token.symbol || "Unknown Token";
     }
+}
+
+if (/^0x0{40}$/i.test(address)) {
+    return "Native Token";
 }
 
 return "Unknown Token";
@@ -222,14 +258,17 @@ state.pool = {
     id: liquidity.expectedPoolId,
     manager: liquidity.poolManager,
     reservesLens: liquidity.reservesLens,
+
     token0: {
         address: poolKey.currency0,
         symbol: getTokenSymbol(poolKey.currency0)
     },
+
     token1: {
         address: poolKey.currency1,
         symbol: getTokenSymbol(poolKey.currency1)
     },
+
     fee: Number(poolKey.fee),
     tickSpacing: Number(poolKey.tickSpacing),
     hooks: poolKey.hooks
@@ -238,7 +277,7 @@ state.pool = {
 }
 
 // ============================================================
-// INITIALIZE STATISTICS
+// STATISTICS
 // ============================================================
 
 function initializeStatistics() {
@@ -249,7 +288,7 @@ setText(SELECTORS.activeProviders, "—");
 }
 
 // ============================================================
-// DISPLAY CONFIGURED POOL
+// POOL DISPLAY
 // ============================================================
 
 function renderPool() {
@@ -270,12 +309,17 @@ const searchTerm = (
 
 const filter = filterInput?.value || "all";
 
-const pairName = `${pool.token0.symbol}/${pool.token1.symbol}`;
+const pairName =
+    `${pool.token0.symbol}/${pool.token1.symbol}`;
 
-const matchesSearch = (
+const matchesSearch =
     pairName.toLowerCase().includes(searchTerm) ||
-    pool.id.toLowerCase().includes(searchTerm)
-);
+    pool.id.toLowerCase().includes(searchTerm);
+
+/*
+ * No pool is marked active until its on-chain
+ * existence and status have been verified.
+ */
 
 if (!matchesSearch || filter === "active") {
     container.innerHTML = `
@@ -289,7 +333,7 @@ if (!matchesSearch || filter === "active") {
 
 const feePercentage = (
     pool.fee / 10000
-).toFixed(2);
+).toFixed(4);
 
 container.innerHTML = `
     <article class="pool-card">
@@ -354,7 +398,7 @@ const networkStatus = getElement(
     SELECTORS.networkStatus
 );
 
-if (!snapshot?.connected) {
+if (!snapshot?.connected || !snapshot.address) {
     setButtonState(
         connectButton,
         "Connect Wallet"
@@ -369,10 +413,9 @@ if (!snapshot?.connected) {
     return;
 }
 
-const shortAddress = (
+const shortAddress =
     `${snapshot.address.slice(0, 6)}...` +
-    `${snapshot.address.slice(-4)}`
-);
+    `${snapshot.address.slice(-4)}`;
 
 if (snapshot.correctNetwork) {
     setButtonState(
@@ -386,23 +429,24 @@ if (snapshot.correctNetwork) {
 
     renderConnectedPositions(snapshot);
 
-} else {
-    setButtonState(
-        connectButton,
-        "Switch to Polygon"
-    );
-
-    if (networkStatus) {
-        networkStatus.textContent = "Wrong Network";
-    }
-
-    renderWrongNetworkPositions();
+    return;
 }
+
+setButtonState(
+    connectButton,
+    "Switch to Polygon"
+);
+
+if (networkStatus) {
+    networkStatus.textContent = "Wrong Network";
+}
+
+renderWrongNetworkPositions();
 
 }
 
 // ============================================================
-// LIQUIDITY POSITION DISPLAY
+// LIQUIDITY POSITIONS
 // ============================================================
 
 function renderDisconnectedPositions() {
@@ -480,11 +524,6 @@ const snapshot = Core.Wallet.getSessionSnapshot();
         return;
     }
 
-    if (snapshot.connected && snapshot.correctNetwork) {
-        Core.Wallet.openConnectModal();
-        return;
-    }
-
     Core.Wallet.openConnectModal();
 
 } catch (error) {
@@ -502,7 +541,7 @@ const snapshot = Core.Wallet.getSessionSnapshot();
 }
 
 // ============================================================
-// WALLET SESSION SUBSCRIPTION
+// WALLET SUBSCRIPTION
 // ============================================================
 
 function initializeWallet() {
@@ -670,6 +709,7 @@ try {
                 <p>
                     Unable to initialize the Liquidity Center.
                 </p>
+
                 <p>
                     Please refresh the page or try again later.
                 </p>
