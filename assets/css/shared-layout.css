@@ -1,647 +1,458 @@
 /**
-
-* Shared layout styles for the josjis Liquidity Center.
-* 
-* Supports centralized josjis header and footer components.
-* Application-specific styles remain in liquidity.css.
-  */
+ * Shared layout styles for the josjis Liquidity Center.
+ * Central header and footer are provided by josjis.dev.
+ */
 
 :root {
---layout-bg: #080d18;
---layout-surface: #101827;
---layout-border: rgba(255, 255, 255, 0.08);
---layout-text: #f4f7fb;
---layout-muted: #91a0b5;
---layout-primary: #8b7cff;
---layout-container: 1180px;
+    --layout-bg: #080d18;
+    --layout-surface: #101827;
+    --layout-border: rgba(255, 255, 255, 0.08);
+    --layout-text: #f4f7fb;
+    --layout-muted: #91a0b5;
+    --layout-primary: #8b7cff;
+    --layout-container: 1180px;
 }
 
 /* ============================================================
-SHARED COMPONENT FOUNDATION
+   GLOBAL SHARED LAYOUT
 ============================================================ */
 
 #josjis-shared-header,
 #josjis-shared-footer {
-width: 100%;
-box-sizing: border-box;
-color: var(--layout-text);
-font-family:
-Inter,
-system-ui,
--apple-system,
-BlinkMacSystemFont,
-"Segoe UI",
-sans-serif;
+    width: 100%;
+    box-sizing: border-box;
+    color: var(--layout-text);
+    font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
 }
 
 #josjis-shared-header *,
 #josjis-shared-footer * {
-box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 /* ============================================================
-CENTRAL HEADER
+   CENTRAL HEADER
 ============================================================ */
 
 #josjis-shared-header {
-position: relative;
-z-index: 1000;
+    position: relative;
+    z-index: 1000;
+    width: 100%;
 }
 
 #josjis-shared-header .site-header {
-width: 100%;
-position: relative;
-background: rgba(8, 13, 24, 0.96);
-border-bottom: 1px solid var(--layout-border);
-backdrop-filter: blur(16px);
--webkit-backdrop-filter: blur(16px);
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 76px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 12px max(20px, calc((100% - var(--layout-container)) / 2));
+    border-bottom: 1px solid var(--layout-border);
+    background: rgba(8, 13, 24, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
 }
 
-#josjis-shared-header .header-content {
-display: flex;
-width: min(calc(100% - 40px), var(--layout-container));
-min-height: 76px;
-align-items: center;
-justify-content: space-between;
-gap: 24px;
-margin: 0 auto;
-padding: 12px 0;
-}
-
-#josjis-shared-header .header-brand,
 #josjis-shared-header .logo {
-display: inline-flex;
-flex-shrink: 0;
-align-items: center;
-gap: 11px;
-color: var(--layout-text);
-font-size: 20px;
-font-weight: 800;
-text-decoration: none;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 11px;
+    color: var(--layout-text);
+    font-size: 20px;
+    font-weight: 800;
+    text-decoration: none;
 }
 
-#josjis-shared-header .header-brand img,
-#josjis-shared-header .logo img {
-display: block;
-width: 42px;
-height: 42px;
-border-radius: 50%;
-object-fit: contain;
-}
-
-#josjis-shared-header .header-navigation,
 #josjis-shared-header .main-nav {
-display: flex;
-align-items: center;
-gap: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
 }
 
-#josjis-shared-header .header-navigation a,
-#josjis-shared-header .main-nav a {
-color: var(--layout-muted);
-font-size: 13px;
-font-weight: 600;
-text-decoration: none;
-transition: color 0.2s ease;
+#josjis-shared-header .main-nav > a,
+#josjis-shared-header .dropdown-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    color: var(--layout-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.2s ease;
 }
 
-#josjis-shared-header .header-navigation a:hover,
-#josjis-shared-header .main-nav a:hover,
-#josjis-shared-header .header-navigation a.active,
-#josjis-shared-header .main-nav a.active {
-color: var(--layout-text);
+#josjis-shared-header .main-nav > a:hover,
+#josjis-shared-header .main-nav > a.active,
+#josjis-shared-header .dropdown-toggle:hover,
+#josjis-shared-header .nav-dropdown.has-active > .dropdown-toggle {
+    color: var(--layout-text);
 }
 
-#josjis-shared-header .header-actions,
-#josjis-shared-header .header-buttons {
-display: flex;
-align-items: center;
-gap: 10px;
+#josjis-shared-header .nav-dropdown {
+    position: relative;
 }
 
-#josjis-shared-header .shared-button,
-#josjis-shared-header .wallet-button,
-#josjis-shared-header .connect-wallet-button {
-display: inline-flex;
-min-height: 42px;
-align-items: center;
-justify-content: center;
-gap: 8px;
-padding: 10px 17px;
-border: 1px solid transparent;
-border-radius: 9px;
-background: var(--layout-primary);
-color: #ffffff;
-font-size: 13px;
-font-weight: 700;
-text-decoration: none;
-cursor: pointer;
-transition:
-background 0.2s ease,
-transform 0.2s ease;
+#josjis-shared-header .dropdown-arrow {
+    display: inline-block;
+    margin-left: 5px;
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.2s ease;
 }
 
-#josjis-shared-header .shared-button:hover,
-#josjis-shared-header .wallet-button:hover,
-#josjis-shared-header .connect-wallet-button:hover {
-background: #a397ff;
-transform: translateY(-1px);
+#josjis-shared-header .nav-dropdown.open .dropdown-arrow {
+    transform: rotate(180deg);
 }
 
-#josjis-shared-header .menu-toggle,
-#josjis-shared-header .site-menu-toggle {
-display: none;
-width: 42px;
-height: 42px;
-align-items: center;
-justify-content: center;
-border: 1px solid var(--layout-border);
-border-radius: 10px;
-background: var(--layout-surface);
-color: var(--layout-text);
-font-size: 21px;
-cursor: pointer;
+#josjis-shared-header .dropdown-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 1100;
+    display: none;
+    min-width: 220px;
+    padding: 8px;
+    border: 1px solid var(--layout-border);
+    border-radius: 12px;
+    background: #101827;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+#josjis-shared-header .nav-dropdown.open .dropdown-menu {
+    display: flex;
+    flex-direction: column;
+}
+
+#josjis-shared-header .dropdown-menu a {
+    display: block;
+    padding: 11px 12px;
+    border-radius: 7px;
+    color: var(--layout-muted);
+    font-size: 13px;
+    text-decoration: none;
+    transition:
+        color 0.2s ease,
+        background 0.2s ease;
+}
+
+#josjis-shared-header .dropdown-menu a:hover,
+#josjis-shared-header .dropdown-menu a.active {
+    background: rgba(139, 124, 255, 0.12);
+    color: var(--layout-text);
+}
+
+#josjis-shared-header .menu-toggle {
+    display: none;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px;
+    border: 1px solid var(--layout-border);
+    border-radius: 10px;
+    background: var(--layout-surface);
+    cursor: pointer;
+}
+
+#josjis-shared-header .menu-toggle span {
+    display: block;
+    width: 19px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--layout-text);
+    transition:
+        transform 0.2s ease,
+        opacity 0.2s ease;
+}
+
+#josjis-shared-header .menu-toggle.active span:first-child {
+    transform: translateY(7px) rotate(45deg);
+}
+
+#josjis-shared-header .menu-toggle.active span:nth-child(2) {
+    opacity: 0;
+}
+
+#josjis-shared-header .menu-toggle.active span:last-child {
+    transform: translateY(-7px) rotate(-45deg);
 }
 
 /* ============================================================
-CENTRAL FOOTER
+   CENTRAL FOOTER
 ============================================================ */
 
 #josjis-shared-footer .site-footer {
-width: 100%;
-margin-top: 0;
-padding: 58px 24px 24px;
-border-top: 1px solid var(--layout-border);
-background: #060a12;
-color: var(--layout-text);
+    width: 100%;
+    margin: 0;
+    padding: 58px 24px 24px;
+    border-top: 1px solid var(--layout-border);
+    background: #060a12;
+    color: var(--layout-text);
 }
 
 #josjis-shared-footer .footer-content {
-display: grid;
-width: 100%;
-max-width: var(--layout-container);
-grid-template-columns: 1.5fr 1fr 1fr 1fr;
-gap: 38px;
-align-items: start;
-margin: 0 auto;
+    display: grid;
+    width: 100%;
+    max-width: var(--layout-container);
+    grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    gap: 38px;
+    align-items: start;
+    margin: 0 auto;
 }
 
 #josjis-shared-footer .footer-brand {
-min-width: 0;
+    min-width: 0;
 }
 
 #josjis-shared-footer .footer-brand h3 {
-margin: 0 0 12px;
-color: var(--layout-text);
-font-size: 23px;
-font-weight: 800;
+    margin: 0 0 12px;
+    color: var(--layout-text);
+    font-size: 23px;
+    font-weight: 800;
 }
 
 #josjis-shared-footer .footer-brand p {
-color: var(--layout-muted);
-font-size: 13px;
-line-height: 1.8;
+    color: var(--layout-muted);
+    font-size: 13px;
+    line-height: 1.8;
 }
 
 #josjis-shared-footer .footer-description {
-max-width: 330px;
+    max-width: 330px;
 }
 
 #josjis-shared-footer .footer-links,
 #josjis-shared-footer .footer-social {
-display: flex;
-flex-direction: column;
-align-items: flex-start;
-gap: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
 }
 
 #josjis-shared-footer .footer-links h4,
 #josjis-shared-footer .footer-social h4,
 #josjis-shared-footer .footer-contract h4 {
-margin: 0 0 15px;
-color: var(--layout-text);
-font-size: 14px;
-font-weight: 700;
+    margin: 0 0 15px;
+    color: var(--layout-text);
+    font-size: 14px;
+    font-weight: 700;
 }
 
 #josjis-shared-footer .footer-links a,
 #josjis-shared-footer .footer-social a {
-color: var(--layout-muted);
-font-size: 13px;
-text-decoration: none;
-transition: color 0.2s ease;
+    color: var(--layout-muted);
+    font-size: 13px;
+    text-decoration: none;
+    transition: color 0.2s ease;
 }
 
 #josjis-shared-footer .footer-links a:hover,
 #josjis-shared-footer .footer-social a:hover {
-color: var(--layout-primary);
+    color: var(--layout-primary);
 }
 
 #josjis-shared-footer .footer-contract {
-width: 100%;
-max-width: var(--layout-container);
-margin: 38px auto 0;
-padding: 22px;
-border: 1px solid var(--layout-border);
-border-radius: 14px;
-background: var(--layout-surface);
+    width: 100%;
+    max-width: var(--layout-container);
+    margin: 38px auto 0;
+    padding: 22px;
+    border: 1px solid var(--layout-border);
+    border-radius: 14px;
+    background: var(--layout-surface);
 }
 
 #josjis-shared-footer .footer-contract > p {
-color: var(--layout-muted);
-font-size: 13px;
-line-height: 1.7;
+    color: var(--layout-muted);
+    font-size: 13px;
+    line-height: 1.7;
 }
 
 #josjis-shared-footer .contract-address {
-display: flex;
-width: 100%;
-align-items: center;
-padding: 12px;
-border: 1px solid var(--layout-border);
-border-radius: 9px;
-background: var(--layout-bg);
-overflow-wrap: anywhere;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--layout-border);
+    border-radius: 9px;
+    background: var(--layout-bg);
+    overflow-wrap: anywhere;
 }
 
 #josjis-shared-footer .contract-address a {
-color: #a397ff;
-font-size: 12px;
-font-weight: 600;
-line-height: 1.7;
-overflow-wrap: anywhere;
-text-decoration: none;
+    color: #a397ff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    text-decoration: none;
 }
 
 #josjis-shared-footer .contract-address a:hover {
-text-decoration: underline;
+    text-decoration: underline;
 }
 
 #josjis-shared-footer .footer-bottom {
-display: flex;
-width: 100%;
-max-width: var(--layout-container);
-align-items: center;
-justify-content: space-between;
-gap: 18px;
-margin: 35px auto 0;
-padding-top: 20px;
-border-top: 1px solid var(--layout-border);
+    display: flex;
+    width: 100%;
+    max-width: var(--layout-container);
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin: 35px auto 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--layout-border);
 }
 
 #josjis-shared-footer .footer-bottom p {
-margin: 0;
-color: var(--layout-muted);
-font-size: 12px;
-line-height: 1.7;
+    margin: 0;
+    color: var(--layout-muted);
+    font-size: 12px;
+    line-height: 1.7;
 }
 
 /* ============================================================
-LEGACY LOCAL HEADER SUPPORT
+   RESPONSIVE HEADER
 ============================================================ */
 
-.site-header {
-position: sticky;
-z-index: 100;
-top: 0;
-width: 100%;
-border-bottom: 1px solid var(--layout-border);
-background: rgba(8, 13, 24, 0.96);
-backdrop-filter: blur(16px);
--webkit-backdrop-filter: blur(16px);
-}
+@media (max-width: 1050px) {
+    #josjis-shared-header .site-header {
+        min-height: 68px;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 20px;
+    }
 
-.site-header-inner {
-display: flex;
-width: min(calc(100% - 40px), var(--layout-container));
-min-height: 76px;
-align-items: center;
-justify-content: space-between;
-gap: 24px;
-margin-inline: auto;
-}
+    #josjis-shared-header .menu-toggle {
+        display: inline-flex;
+        margin-left: auto;
+    }
 
-.site-brand {
-display: inline-flex;
-flex-shrink: 0;
-align-items: center;
-gap: 11px;
-color: var(--layout-text);
-font-size: 20px;
-font-weight: 800;
-text-decoration: none;
-}
+    #josjis-shared-header .main-nav {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        display: none;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0;
+        padding: 12px 20px 18px;
+        border-bottom: 1px solid var(--layout-border);
+        background: var(--layout-bg);
+        box-shadow: 0 16px 30px rgba(0, 0, 0, 0.25);
+    }
 
-.site-brand img {
-width: 38px;
-height: 38px;
-border-radius: 50%;
-object-fit: cover;
-}
+    #josjis-shared-header .main-nav.open {
+        display: flex;
+    }
 
-.site-navigation {
-display: flex;
-align-items: center;
-gap: 26px;
-}
+    #josjis-shared-header .main-nav > a,
+    #josjis-shared-header .dropdown-toggle {
+        width: 100%;
+        justify-content: space-between;
+        padding: 13px 8px;
+        border-bottom: 1px solid var(--layout-border);
+    }
 
-.site-navigation a {
-color: var(--layout-muted);
-font-size: 13px;
-font-weight: 600;
-text-decoration: none;
-}
+    #josjis-shared-header .nav-dropdown {
+        width: 100%;
+    }
 
-.site-navigation a:hover,
-.site-navigation a.active {
-color: var(--layout-text);
-}
+    #josjis-shared-header .dropdown-menu {
+        position: static;
+        min-width: 0;
+        padding: 4px 8px 8px 16px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
 
-.site-header-actions {
-display: flex;
-align-items: center;
-gap: 10px;
-}
+    #josjis-shared-header .nav-dropdown.open .dropdown-menu {
+        display: flex;
+    }
 
-.site-wallet-button {
-min-height: 40px;
-padding: 9px 15px;
-border: 0;
-border-radius: 10px;
-background: var(--layout-primary);
-color: #ffffff;
-font-size: 12px;
-font-weight: 700;
-cursor: pointer;
-}
-
-.site-menu-toggle {
-display: none;
-width: 42px;
-height: 42px;
-align-items: center;
-justify-content: center;
-border: 1px solid var(--layout-border);
-border-radius: 10px;
-background: var(--layout-surface);
-color: var(--layout-text);
-font-size: 21px;
+    #josjis-shared-header .dropdown-menu a {
+        padding: 11px 10px;
+    }
 }
 
 /* ============================================================
-LEGACY LOCAL FOOTER SUPPORT
-============================================================ */
-
-.site-footer {
-margin-top: 0;
-border-top: 1px solid var(--layout-border);
-background: #060a12;
-}
-
-.site-footer-inner {
-display: grid;
-width: min(calc(100% - 40px), var(--layout-container));
-grid-template-columns: 1.5fr 1fr 1fr;
-gap: 48px;
-margin-inline: auto;
-padding: 58px 0 42px;
-}
-
-.site-footer-brand {
-max-width: 340px;
-}
-
-.site-footer-brand h3 {
-margin: 14px 0 8px;
-color: var(--layout-text);
-font-size: 20px;
-}
-
-.site-footer-brand p {
-color: var(--layout-muted);
-font-size: 13px;
-line-height: 1.8;
-}
-
-.site-footer-column h4 {
-margin: 0 0 16px;
-color: var(--layout-text);
-font-size: 13px;
-}
-
-.site-footer-links {
-display: grid;
-gap: 11px;
-}
-
-.site-footer-links a {
-width: fit-content;
-color: var(--layout-muted);
-font-size: 13px;
-text-decoration: none;
-}
-
-.site-footer-links a:hover {
-color: var(--layout-primary);
-}
-
-.site-footer-bottom {
-display: flex;
-width: min(calc(100% - 40px), var(--layout-container));
-align-items: center;
-justify-content: space-between;
-gap: 20px;
-margin-inline: auto;
-padding: 20px 0;
-border-top: 1px solid var(--layout-border);
-}
-
-.site-footer-bottom p {
-margin: 0;
-color: var(--layout-muted);
-font-size: 11px;
-}
-
-.site-footer-social {
-display: flex;
-flex-wrap: wrap;
-gap: 18px;
-}
-
-.site-footer-social a {
-color: var(--layout-muted);
-font-size: 12px;
-}
-
-/* ============================================================
-RESPONSIVE HEADER
-============================================================ */
-
-@media (max-width: 850px) {
-#josjis-shared-header .header-content,
-.site-header-inner {
-min-height: 68px;
-}
-
-#josjis-shared-header .menu-toggle,
-#josjis-shared-header .site-menu-toggle,
-.site-menu-toggle {
-    display: inline-flex;
-}
-
-#josjis-shared-header .header-navigation,
-#josjis-shared-header .main-nav {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    display: none;
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0;
-    padding: 12px 20px 18px;
-    border-bottom: 1px solid var(--layout-border);
-    background: var(--layout-bg);
-}
-
-#josjis-shared-header .header-navigation.is-open,
-#josjis-shared-header .main-nav.is-open {
-    display: flex;
-}
-
-#josjis-shared-header .header-navigation a,
-#josjis-shared-header .main-nav a {
-    padding: 13px 8px;
-    border-bottom: 1px solid var(--layout-border);
-}
-
-#josjis-shared-header .header-actions,
-#josjis-shared-header .header-buttons {
-    margin-left: auto;
-}
-
-.site-navigation {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 12px 20px;
-    background: var(--layout-bg);
-}
-
-.site-navigation.is-open {
-    display: flex;
-}
-
-.site-navigation a {
-    padding: 13px 8px;
-    border-bottom: 1px solid var(--layout-border);
-}
-
-.site-footer-inner {
-    grid-template-columns: 1fr 1fr;
-    gap: 35px;
-}
-
-.site-footer-brand {
-    grid-column: 1 / -1;
-}
-
-}
-
-/* ============================================================
-RESPONSIVE FOOTER
+   RESPONSIVE FOOTER
 ============================================================ */
 
 @media (max-width: 900px) {
-#josjis-shared-footer .footer-content {
-grid-template-columns: repeat(2, minmax(0, 1fr));
-gap: 30px;
-}
+    #josjis-shared-footer .footer-content {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 30px;
+    }
 
-#josjis-shared-footer .footer-brand {
-    grid-column: 1 / -1;
-}
-
+    #josjis-shared-footer .footer-brand {
+        grid-column: 1 / -1;
+    }
 }
 
 @media (max-width: 520px) {
-#josjis-shared-header .header-content,
-.site-header-inner {
-width: calc(100% - 28px);
-}
+    #josjis-shared-footer .site-footer {
+        padding: 42px 18px 22px;
+    }
 
-#josjis-shared-header .header-brand,
-#josjis-shared-header .logo,
-.site-brand {
-    font-size: 18px;
-}
+    #josjis-shared-footer .footer-content {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px 18px;
+    }
 
-#josjis-shared-header .header-brand img,
-#josjis-shared-header .logo img {
-    width: 36px;
-    height: 36px;
-}
+    #josjis-shared-footer .footer-bottom {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
 
-#josjis-shared-footer .site-footer {
-    padding: 42px 18px 22px;
-}
+    #josjis-shared-header .site-header {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
 
-#josjis-shared-footer .footer-content {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 26px 18px;
-}
-
-#josjis-shared-footer .footer-bottom {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.site-footer-inner,
-.site-footer-bottom {
-    width: calc(100% - 28px);
-}
-
-.site-footer-inner {
-    grid-template-columns: 1fr 1fr;
-    gap: 28px 18px;
-    padding: 42px 0 30px;
-}
-
-.site-footer-bottom {
-    align-items: flex-start;
-    flex-direction: column;
-}
-
+    #josjis-shared-header .logo {
+        font-size: 18px;
+    }
 }
 
 /* ============================================================
-ACCESSIBILITY
+   ACCESSIBILITY
 ============================================================ */
 
 #josjis-shared-header a:focus-visible,
 #josjis-shared-header button:focus-visible,
-#josjis-shared-footer a:focus-visible,
-.site-header a:focus-visible,
-.site-header button:focus-visible,
-.site-footer a:focus-visible {
-outline: 2px solid var(--layout-primary);
-outline-offset: 4px;
+#josjis-shared-footer a:focus-visible {
+    outline: 2px solid var(--layout-primary);
+    outline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-#josjis-shared-header *,
-#josjis-shared-footer *,
-.site-header *,
-.site-footer * {
-scroll-behavior: auto !important;
-transition-duration: 0.01ms !important;
-animation-duration: 0.01ms !important;
-animation-iteration-count: 1 !important;
-}
+    #josjis-shared-header *,
+    #josjis-shared-footer * {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
 }
