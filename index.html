@@ -1,190 +1,312 @@
-<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html><html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#080d18">
-    <meta name="description" content="Official josjis Liquidity Center on Polygon. Explore liquidity pools, manage liquidity positions, and monitor decentralized liquidity.">
-    <title>Liquidity Center | josjis</title>
-    <link rel="canonical" href="https://liquidity.josjis.dev/">
-    <link rel="icon" href="https://josjis.dev/assets/images/josjis-logo-circle.png">
-    <link rel="stylesheet" href="assets/css/shared-layout.css">
-    <link rel="stylesheet" href="assets/css/liquidity.css">
-</head>
-<body>
-    <div id="app">
-        <div id="site-header"></div>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#080d18">
+<meta name="description" content="Explore josjis liquidity pools on Polygon, monitor pool information, and manage your liquidity positions.">
 
-        <main class="liquidity-main">
-            <section class="hero-section">
-                <div class="container">
-                    <div class="hero-content">
-                        <span class="section-label">JOSJIS ECOSYSTEM</span>
-                        <h1>Liquidity Center</h1>
-                        <p>
-                            Explore liquidity pools, manage your liquidity
-                            positions, and monitor the josjis ecosystem
-                            on Polygon.
-                        </p>
-                        <div class="hero-actions">
-                            <button type="button" id="connect-wallet" class="btn btn-primary">
-                                Connect Wallet
-                            </button>
-                            <a href="#pools" class="btn btn-secondary">
-                                Explore Pools
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </section>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Liquidity Center | josjis">
+<meta property="og:description" content="Explore liquidity pools and liquidity information in the josjis ecosystem.">
+<meta property="og:url" content="https://liquidity.josjis.dev/">
+<meta property="og:image" content="https://josjis.dev/assets/images/josjis-logo-circle.png">
 
-            <section class="overview-section">
-                <div class="container">
-                    <div class="section-heading">
-                        <div>
-                            <span class="section-label">ECOSYSTEM DATA</span>
-                            <h2>Liquidity Overview</h2>
-                        </div>
-                        <span id="network-status" class="status-indicator">
-                            Checking Network
-                        </span>
-                    </div>
+<title>Liquidity Center | josjis</title>
 
-                    <div class="stats-grid">
-                        <article class="stat-card">
-                            <span>Total Value Locked</span>
-                            <strong id="total-tvl">--</strong>
-                            <small>USD</small>
-                        </article>
-                        <article class="stat-card">
-                            <span>Total Pools</span>
-                            <strong id="total-pools">--</strong>
-                            <small>Available pools</small>
-                        </article>
-                        <article class="stat-card">
-                            <span>Trading Volume</span>
-                            <strong id="trading-volume">--</strong>
-                            <small>24 hours</small>
-                        </article>
-                        <article class="stat-card">
-                            <span>Active Providers</span>
-                            <strong id="active-providers">--</strong>
-                            <small>Liquidity providers</small>
-                        </article>
-                    </div>
-                </div>
-            </section>
+<link rel="canonical" href="https://liquidity.josjis.dev/">
+<link rel="icon" href="https://josjis.dev/assets/images/josjis-logo-circle.png">
+<link rel="preconnect" href="https://josjis.dev">
 
-            <section class="pools-section" id="pools">
-                <div class="container">
-                    <div class="section-heading">
-                        <div>
-                            <span class="section-label">DECENTRALIZED LIQUIDITY</span>
-                            <h2>Liquidity Pools</h2>
-                            <p>
-                                Discover available liquidity pools
-                                in the josjis ecosystem.
-                            </p>
-                        </div>
-                    </div>
+<link rel="stylesheet" href="assets/css/shared-layout.css">
+<link rel="stylesheet" href="assets/css/liquidity.css">
 
-                    <div class="pool-toolbar">
-                        <input
-                            type="search"
-                            id="pool-search"
-                            placeholder="Search token pairs..."
-                            aria-label="Search liquidity pools">
+</head><body>
+    <div id="app">    <div id="site-header"></div>
 
-                        <select id="pool-filter" aria-label="Filter liquidity pools">
-                            <option value="all">All Pools</option>
-                            <option value="active">Active</option>
-                        </select>
-                    </div>
+    <main class="liquidity-main">
 
-                    <div id="pool-list" class="pool-list">
-                        <div class="empty-state">
-                            <span class="loading-indicator"></span>
-                            <p>Loading liquidity pool data...</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
+        <!-- Hero -->
+        <section class="hero-section">
+            <div class="container">
+                <div class="hero-content">
 
-            <section class="my-liquidity-section" id="my-liquidity">
-                <div class="container">
-                    <div class="section-heading">
-                        <div>
-                            <span class="section-label">YOUR POSITIONS</span>
-                            <h2>My Liquidity</h2>
-                            <p>
-                                Monitor your connected wallet's
-                                liquidity positions.
-                            </p>
-                        </div>
-                    </div>
+                    <span class="section-label">
+                        JOSJIS ECOSYSTEM
+                    </span>
 
-                    <div id="my-liquidity-list" class="position-list">
-                        <div class="empty-state">
-                            <p>
-                                Connect your wallet to view your
-                                liquidity positions.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
+                    <h1>Liquidity Center</h1>
 
-            <section class="liquidity-actions-section">
-                <div class="container">
-                    <div class="action-grid">
-                        <article class="action-card">
-                            <div class="action-icon">+</div>
-                            <h3>Add Liquidity</h3>
-                            <p>
-                                Provide liquidity to supported token pairs.
-                            </p>
-                            <button type="button" id="add-liquidity" class="btn btn-primary">
-                                Add Liquidity
-                            </button>
-                        </article>
-
-                        <article class="action-card">
-                            <div class="action-icon">−</div>
-                            <h3>Remove Liquidity</h3>
-                            <p>
-                                Manage and withdraw your existing
-                                liquidity positions.
-                            </p>
-                            <button type="button" id="remove-liquidity" class="btn btn-secondary">
-                                View Positions
-                            </button>
-                        </article>
-                    </div>
-                </div>
-            </section>
-
-            <section class="disclaimer-section">
-                <div class="container">
                     <p>
-                        Liquidity provision involves risks, including
-                        impermanent loss and changes in token prices.
-                        Always verify pool information and transaction
-                        details before interacting with smart contracts.
+                        Explore liquidity pools, monitor pool information,
+                        and manage your liquidity positions in the josjis
+                        ecosystem on Polygon.
                     </p>
+
+                    <div class="hero-actions">
+                        <button
+                            type="button"
+                            id="connect-wallet"
+                            class="btn btn-primary">
+                            Connect Wallet
+                        </button>
+
+                        <a
+                            href="#pools"
+                            class="btn btn-secondary">
+                            Explore Pools
+                        </a>
+                    </div>
+
                 </div>
-            </section>
-        </main>
+            </div>
+        </section>
 
-        <div id="site-footer"></div>
-    </div>
+        <!-- Overview -->
+        <section class="overview-section">
+            <div class="container">
 
-    <div
-        id="app-notifications"
-        class="notification-container"
-        aria-live="polite"
-        aria-atomic="true">
-    </div>
+                <div class="section-heading">
+                    <div>
+                        <span class="section-label">
+                            ECOSYSTEM DATA
+                        </span>
 
-    <script type="module" src="assets/js/app.js"></script>
+                        <h2>Liquidity Overview</h2>
+                    </div>
+
+                    <span
+                        id="network-status"
+                        class="status-indicator"
+                        role="status"
+                        aria-live="polite">
+                        Checking Network
+                    </span>
+                </div>
+
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+                        <span>Total Value Locked</span>
+                        <strong id="total-tvl">—</strong>
+                        <small>USD</small>
+                    </article>
+
+                    <article class="stat-card">
+                        <span>Total Pools</span>
+                        <strong id="total-pools">—</strong>
+                        <small>Pool information</small>
+                    </article>
+
+                    <article class="stat-card">
+                        <span>Trading Volume</span>
+                        <strong id="trading-volume">—</strong>
+                        <small>24 hours</small>
+                    </article>
+
+                    <article class="stat-card">
+                        <span>Active Providers</span>
+                        <strong id="active-providers">—</strong>
+                        <small>Liquidity providers</small>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Pools -->
+        <section
+            class="pools-section"
+            id="pools">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="section-label">
+                            DECENTRALIZED LIQUIDITY
+                        </span>
+
+                        <h2>Liquidity Pools</h2>
+
+                        <p>
+                            Explore configured liquidity pools
+                            in the josjis ecosystem.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pool-toolbar">
+
+                    <input
+                        type="search"
+                        id="pool-search"
+                        placeholder="Search token pairs..."
+                        aria-label="Search liquidity pools"
+                        autocomplete="off">
+
+                    <select
+                        id="pool-filter"
+                        aria-label="Filter liquidity pools">
+
+                        <option value="all">
+                            All Pools
+                        </option>
+
+                        <option value="active">
+                            Verified Active Pools
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div
+                    id="pool-list"
+                    class="pool-list"
+                    aria-live="polite"
+                    aria-busy="true">
+
+                    <div class="empty-state">
+                        <span class="loading-indicator"></span>
+
+                        <p>
+                            Loading liquidity pool data...
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- User Liquidity -->
+        <section
+            class="my-liquidity-section"
+            id="my-liquidity">
+
+            <div class="container">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="section-label">
+                            YOUR POSITIONS
+                        </span>
+
+                        <h2>My Liquidity</h2>
+
+                        <p>
+                            View liquidity position information
+                            associated with your connected wallet.
+                        </p>
+                    </div>
+                </div>
+
+                <div
+                    id="my-liquidity-list"
+                    class="position-list"
+                    aria-live="polite">
+
+                    <div class="empty-state">
+                        <p>
+                            Connect your wallet to view your
+                            liquidity positions.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Liquidity Actions -->
+        <section class="liquidity-actions-section">
+            <div class="container">
+
+                <div class="action-grid">
+
+                    <article class="action-card">
+
+                        <div
+                            class="action-icon"
+                            aria-hidden="true">
+                            +
+                        </div>
+
+                        <h3>Add Liquidity</h3>
+
+                        <p>
+                            Provide liquidity to supported token pairs.
+                        </p>
+
+                        <button
+                            type="button"
+                            id="add-liquidity"
+                            class="btn btn-primary">
+                            Add Liquidity
+                        </button>
+
+                    </article>
+
+                    <article class="action-card">
+
+                        <div
+                            class="action-icon"
+                            aria-hidden="true">
+                            −
+                        </div>
+
+                        <h3>Remove Liquidity</h3>
+
+                        <p>
+                            View your existing liquidity position
+                            information.
+                        </p>
+
+                        <button
+                            type="button"
+                            id="remove-liquidity"
+                            class="btn btn-secondary">
+                            View Positions
+                        </button>
+
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Risk Disclaimer -->
+        <section class="disclaimer-section">
+            <div class="container">
+
+                <p>
+                    Liquidity provision involves risks, including
+                    impermanent loss and changes in token prices.
+                    Pool information may not represent live on-chain
+                    data. Always verify pool details and transaction
+                    information before interacting with smart contracts.
+                </p>
+
+            </div>
+        </section>
+
+    </main>
+
+    <div id="site-footer"></div>
+
+</div>
+
+<!-- Notifications -->
+<div
+    id="app-notifications"
+    class="notification-container"
+    aria-live="polite"
+    aria-atomic="true">
+</div>
+
+<script
+    type="module"
+    src="assets/js/app.js">
+</script>
+
 </body>
 </html>
