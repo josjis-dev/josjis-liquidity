@@ -1,3 +1,4 @@
+
 import {
     configReady,
     getConfig
@@ -32,18 +33,14 @@ const state = {
 const SELECTORS = Object.freeze({
     connectButton: "#connect-wallet",
     networkStatus: "#network-status",
-
     totalTvl: "#total-tvl",
     totalPools: "#total-pools",
     tradingVolume: "#trading-volume",
     activeProviders: "#active-providers",
-
     poolList: "#pool-list",
     poolSearch: "#pool-search",
     poolFilter: "#pool-filter",
-
     liquidityList: "#my-liquidity-list",
-
     addButton: "#add-liquidity",
     removeButton: "#remove-liquidity"
 });
@@ -117,6 +114,40 @@ function isValidAddress(address, allowZero = false) {
 }
 
 // ============================================================
+// CORE API VALIDATION
+// ============================================================
+
+function validateCore() {
+    if (!Core || typeof Core !== "object") {
+        throw new Error(
+            "The shared josjis Core is unavailable."
+        );
+    }
+
+    if (
+        !Core.Wallet ||
+        typeof Core.Wallet.getSessionSnapshot !== "function" ||
+        typeof Core.Wallet.subscribeSession !== "function" ||
+        typeof Core.Wallet.openConnectModal !== "function" ||
+        typeof Core.Wallet.openNetworkModal !== "function"
+    ) {
+        throw new Error(
+            "The shared Core Wallet API is incomplete."
+        );
+    }
+
+    if (
+        !Core.Registry ||
+        !Core.Registry.NETWORK ||
+        !Core.Registry.LIQUIDITY
+    ) {
+        throw new Error(
+            "The shared Core Registry is unavailable."
+        );
+    }
+}
+
+// ============================================================
 // CONFIGURATION VALIDATION
 // ============================================================
 
@@ -185,7 +216,9 @@ function validateConfiguration(config) {
         fee < 0 ||
         fee > 1000000
     ) {
-        throw new Error("Invalid configured pool fee.");
+        throw new Error(
+            "Invalid configured pool fee."
+        );
     }
 
     if (
@@ -221,6 +254,82 @@ function validateConfiguration(config) {
 }
 
 // ============================================================
+// CONFIGURATION AND CORE CONSISTENCY
+// ============================================================
+
+function validateCoreConfiguration(config) {
+    const coreNetwork = Core.Registry.NETWORK;
+    const coreLiquidity = Core.Registry.LIQUIDITY;
+
+    if (
+        Number(coreNetwork.CHAIN_ID) !==
+        Number(config.network.chainId)
+    ) {
+        throw new Error(
+            "Central configuration and Core network do not match."
+        );
+    }
+
+    if (
+        Number(coreLiquidity.NETWORK_CHAIN_ID) !==
+        Number(config.liquidity.chainId)
+    ) {
+        throw new Error(
+            "Core liquidity network does not match application configuration."
+        );
+    }
+
+    const configuredPool = config.liquidity;
+    const registeredPool = coreLiquidity;
+
+    const configuredKey = configuredPool.poolKey;
+    const registeredKey = registeredPool.POOL_KEY;
+
+    const sameAddress = (first, second) => {
+        return (
+            typeof first === "string" &&
+            typeof second === "string" &&
+            first.toLowerCase() === second.toLowerCase()
+        );
+    };
+
+    if (
+        !sameAddress(
+            configuredPool.poolManager,
+            registeredPool.POOL_MANAGER
+        ) ||
+        !sameAddress(
+            configuredPool.reservesLens,
+            registeredPool.RESERVES_LENS
+        ) ||
+        !sameAddress(
+            configuredPool.expectedPoolId,
+            registeredPool.EXPECTED_POOL_ID
+        ) ||
+        !sameAddress(
+            configuredKey.currency0,
+            registeredKey.currency0
+        ) ||
+        !sameAddress(
+            configuredKey.currency1,
+            registeredKey.currency1
+        ) ||
+        !sameAddress(
+            configuredKey.hooks,
+            registeredKey.hooks
+        ) ||
+        Number(configuredKey.fee) !==
+            Number(registeredKey.fee) ||
+        Number(configuredKey.tickSpacing) !==
+            Number(registeredKey.tickSpacing)
+    ) {
+        throw new Error(
+            "Liquidity configuration does not match the Core Registry."
+        );
+    }
+}
+
+// ============================================================
 // TOKEN METADATA
 // ============================================================
 
@@ -238,7 +347,10 @@ function getTokenSymbol(address) {
     }
 
     if (/^0x0{40}$/i.test(address)) {
-        return "Native Token";
+        return (
+            state.config?.network?.nativeCurrency?.symbol ||
+            "Native Token"
+        );
     }
 
     return "Unknown Token";
@@ -302,7 +414,8 @@ function renderPool() {
         getElement(SELECTORS.poolSearch)?.value || ""
     ).trim().toLowerCase();
 
-    const filter = getElement(SELECTORS.poolFilter)?.value || "all";
+    const filter =
+        getElement(SELECTORS.poolFilter)?.value || "all";
 
     const pairName =
         `${pool.token0.symbol}/${pool.token1.symbol}`;
@@ -495,50 +608,21 @@ function renderConnectedPositions(snapshot) {
 // WALLET CONNECTION
 // ============================================================
 
-async function handleConnectWallet() {
-    const button = getElement(
-        SELECTORS.connectButton
-    );
-
-    if (
-        !Core.Wallet ||
-        typeof Core.Wallet.getSessionSnapshot !== "function"
-    ) {
-        notify(
-            "The shared wallet service is unavailable.",
-            "error"
-        );
-        return;
-    }
+function handleConnectWallet() {
+    const wallet = Core.Wallet;
 
     try {
-        const snapshot = Core.Wallet.getSessionSnapshot();
+        const snapshot = wallet.getSessionSnapshot();
 
         if (
             snapshot?.connected &&
             !snapshot.correctNetwork
         ) {
-            if (
-                typeof Core.Wallet.openNetworkModal !== "function"
-            ) {
-                throw new Error(
-                    "Network selection is unavailable."
-                );
-            }
-
-            await Core.Wallet.openNetworkModal();
+            wallet.openNetworkModal();
             return;
         }
 
-        if (
-            typeof Core.Wallet.openConnectModal !== "function"
-        ) {
-            throw new Error(
-                "Wallet connection interface is unavailable."
-            );
-        }
-
-        await Core.Wallet.openConnectModal();
+        wallet.openConnectModal();
 
     } catch (error) {
         console.error(
@@ -551,11 +635,6 @@ async function handleConnectWallet() {
             "Unable to open wallet connection.",
             "error"
         );
-
-    } finally {
-        if (button && !state.wallet?.connected) {
-            button.disabled = false;
-        }
     }
 }
 
@@ -564,22 +643,14 @@ async function handleConnectWallet() {
 // ============================================================
 
 function initializeWallet() {
-    if (
-        !Core.Wallet ||
-        typeof Core.Wallet.getSessionSnapshot !== "function" ||
-        typeof Core.Wallet.subscribeSession !== "function"
-    ) {
-        throw new Error(
-            "The shared josjis Wallet Core is unavailable."
-        );
-    }
+    const wallet = Core.Wallet;
 
     const initialSnapshot =
-        Core.Wallet.getSessionSnapshot();
+        wallet.getSessionSnapshot();
 
     renderWallet(initialSnapshot);
 
-    const unsubscribe = Core.Wallet.subscribeSession(
+    const unsubscribe = wallet.subscribeSession(
         snapshot => {
             try {
                 renderWallet(snapshot);
@@ -683,11 +754,15 @@ async function initializeApplication() {
 
         await initializeComponents();
 
+        validateCore();
+
         await configReady;
 
         state.config = getConfig();
 
         validateConfiguration(state.config);
+
+        validateCoreConfiguration(state.config);
 
         loadPoolConfiguration();
 
