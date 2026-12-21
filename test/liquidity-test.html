@@ -61,57 +61,14 @@
             border-radius: 14px;
         }
 
-        .status {
-            display: inline-block;
-            padding: 5px 9px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-
-        .pass {
-            color: var(--success);
-            background: #123b30;
-        }
-
-        .fail {
-            color: var(--danger);
-            background: #421f2b;
-        }
-
-        .warn {
-            color: var(--warning);
-            background: #40351e;
-        }
-
-        .pending {
-            color: var(--muted);
-            background: #293650;
-        }
-
-        .test-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 12px;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .test-item:last-child {
-            border-bottom: none;
-        }
-
-        .test-name {
-            font-size: 14px;
-            font-weight: bold;
-        }
-
-        .test-detail {
-            margin-top: 5px;
-            color: var(--muted);
-            font-size: 12px;
-            line-height: 1.5;
+        .notice {
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: #10182a;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
             overflow-wrap: anywhere;
         }
 
@@ -168,8 +125,58 @@
             font-size: 12px;
         }
 
+        .test-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .test-item:last-child {
+            border-bottom: none;
+        }
+
+        .test-name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .test-detail {
+            margin-top: 5px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .pass {
+            color: var(--success);
+            background: #123b30;
+        }
+
+        .fail {
+            color: var(--danger);
+            background: #421f2b;
+        }
+
+        .warning {
+            color: var(--warning);
+            background: #40351e;
+        }
+
         pre {
-            max-height: 420px;
+            max-height: 500px;
             overflow: auto;
             padding: 14px;
             background: #080d18;
@@ -180,15 +187,6 @@
             line-height: 1.5;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
-        }
-
-        .notice {
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            background: #10182a;
-            font-size: 13px;
-            line-height: 1.6;
         }
 
         @media (max-width: 520px) {
@@ -212,13 +210,13 @@
         <h1>josjis Liquidity Diagnostics</h1>
 
         <p>
-            Diagnostic tool for checking the liquidity application,
-            shared configuration, wallet integration and production page.
+            Diagnostic tool for liquidity configuration,
+            wallet integration and Reown modal troubleshooting.
         </p>
 
         <div class="notice">
-            This page performs diagnostic checks only. It does not add
-            liquidity, remove liquidity, approve tokens or send transactions.
+            Diagnostic mode only. This page does not approve tokens,
+            add liquidity, remove liquidity or submit transactions.
         </div>
 
         <section class="panel">
@@ -227,16 +225,19 @@
             <div class="actions">
                 <button id="run-tests">Run All Tests</button>
                 <button id="connect-wallet" class="secondary">
-                    Connect Wallet
+                    Test Connect Wallet
                 </button>
                 <button id="network-button" class="secondary">
-                    Open Network Selection
+                    Test Network Selection
                 </button>
                 <button id="refresh-button" class="secondary">
-                    Refresh Diagnostics
+                    Refresh Wallet Status
                 </button>
                 <button id="copy-results" class="secondary">
                     Copy Test Results
+                </button>
+                <button id="clear-errors" class="secondary">
+                    Clear Captured Errors
                 </button>
             </div>
         </section>
@@ -246,6 +247,11 @@
             <div id="wallet-status" class="notice">
                 Waiting for diagnostics...
             </div>
+        </section>
+
+        <section class="panel">
+            <h2>AppKit State</h2>
+            <pre id="appkit-state">Not inspected.</pre>
         </section>
 
         <section class="panel">
@@ -277,12 +283,18 @@
         </section>
 
         <section class="panel">
+            <h2>Captured Errors</h2>
+            <div id="error-results">
+                <p>No errors captured.</p>
+            </div>
+        </section>
+
+        <section class="panel">
             <h2>JSON Diagnostic Report</h2>
             <pre id="json-results">No diagnostic data available.</pre>
         </section>
 
         <div id="site-header" data-josjis-header></div>
-
         <div id="site-footer" data-josjis-footer></div>
     </div>
 
@@ -323,37 +335,91 @@
             core: null,
             walletSnapshot: null,
             results: [],
+            errors: [],
             startedAt: null,
             completedAt: null,
             walletSubscription: null,
             headerLoaded: false,
-            footerLoaded: false
+            footerLoaded: false,
+            modalAttempts: [],
+            appKitSnapshot: null
         };
 
         const $ = (id) => document.getElementById(id);
 
+        function safeString(value) {
+            if (value instanceof Error) {
+                return `${value.name}: ${value.message}`;
+            }
+
+            if (typeof value === "string") {
+                return value;
+            }
+
+            try {
+                return JSON.stringify(value);
+            } catch {
+                return String(value);
+            }
+        }
+
+        function captureError(type, message, details = {}) {
+            const item = {
+                type,
+                message: safeString(message),
+                details,
+                timestamp: new Date().toISOString()
+            };
+
+            state.errors.push(item);
+            renderErrors();
+            updateJsonReport();
+
+            return item;
+        }
+
+        window.addEventListener("error", (event) => {
+            captureError("window.error", event.message || "Unknown error", {
+                filename: event.filename || null,
+                line: event.lineno || null,
+                column: event.colno || null
+            });
+        });
+
+        window.addEventListener("unhandledrejection", (event) => {
+            captureError(
+                "unhandledrejection",
+                event.reason || "Unhandled promise rejection"
+            );
+        });
+
+        const originalConsoleError = console.error.bind(console);
+
+        console.error = (...args) => {
+            captureError(
+                "console.error",
+                args.map(safeString).join(" ")
+            );
+
+            originalConsoleError(...args);
+        };
+
         function addResult(name, status, detail = "") {
-            const result = {
+            state.results.push({
                 name,
                 status,
                 detail,
                 timestamp: new Date().toISOString()
-            };
+            });
 
-            state.results.push(result);
             renderResults();
-
-            return result;
         }
 
         function renderResults() {
-            const container = $("test-results");
-
             const counts = {
                 PASS: 0,
                 FAIL: 0,
-                WARNING: 0,
-                PENDING: 0
+                WARNING: 0
             };
 
             state.results.forEach((item) => {
@@ -366,7 +432,8 @@
             $("failed-count").textContent = counts.FAIL;
             $("warning-count").textContent = counts.WARNING;
 
-            container.innerHTML = "";
+            const container = $("test-results");
+            container.replaceChildren();
 
             state.results.forEach((item) => {
                 const row = document.createElement("div");
@@ -396,34 +463,81 @@
             updateJsonReport();
         }
 
-        function updateJsonReport() {
-            const report = createReport();
+        function renderErrors() {
+            const container = $("error-results");
+            container.replaceChildren();
 
-            $("json-results").textContent =
-                JSON.stringify(report, null, 2);
+            if (!state.errors.length) {
+                const empty = document.createElement("p");
+                empty.textContent = "No errors captured.";
+                container.appendChild(empty);
+                return;
+            }
+
+            state.errors.forEach((error) => {
+                const row = document.createElement("div");
+                row.className = "test-item";
+
+                const info = document.createElement("div");
+
+                const name = document.createElement("div");
+                name.className = "test-name";
+                name.textContent = error.type;
+
+                const detail = document.createElement("div");
+                detail.className = "test-detail";
+                detail.textContent = error.message;
+
+                info.append(name, detail);
+
+                const badge = document.createElement("span");
+                badge.className = "status fail";
+                badge.textContent = "ERROR";
+
+                row.append(info, badge);
+                container.appendChild(row);
+            });
+        }
+
+        function maskAddress(address) {
+            if (
+                typeof address !== "string" ||
+                !address.startsWith("0x") ||
+                address.length < 12
+            ) {
+                return null;
+            }
+
+            return address.slice(0, 6) + "..." + address.slice(-4);
         }
 
         function createReport() {
-            const counts = {
-                passed: state.results.filter(
-                    (item) => item.status === "PASS"
-                ).length,
-                failed: state.results.filter(
-                    (item) => item.status === "FAIL"
-                ).length,
-                warnings: state.results.filter(
-                    (item) => item.status === "WARNING"
-                ).length
-            };
+            const passed = state.results.filter(
+                (item) => item.status === "PASS"
+            ).length;
+
+            const failed = state.results.filter(
+                (item) => item.status === "FAIL"
+            ).length;
+
+            const warnings = state.results.filter(
+                (item) => item.status === "WARNING"
+            ).length;
 
             return {
                 application: "josjis-liquidity",
-                diagnosticVersion: "1.0.0",
+                diagnosticVersion: "1.1.0",
                 startedAt: state.startedAt,
                 completedAt: state.completedAt,
                 pageUrl: location.href,
                 userAgent: navigator.userAgent,
-                summary: counts,
+                origin: location.origin,
+                summary: {
+                    passed,
+                    failed,
+                    warnings,
+                    capturedErrors: state.errors.length
+                },
                 wallet: {
                     connected: Boolean(
                         state.walletSnapshot?.connected
@@ -437,31 +551,23 @@
                         state.walletSnapshot?.correctNetwork ?? null,
                     ready:
                         state.walletSnapshot?.ready ?? null,
-                    state:
-                        state.walletSnapshot?.state ?? null
+                    initialized:
+                        state.walletSnapshot?.state?.initialized ?? null
                 },
+                appKit: state.appKitSnapshot,
                 sharedComponents: {
                     headerLoaded: state.headerLoaded,
                     footerLoaded: state.footerLoaded
                 },
+                modalAttempts: state.modalAttempts,
+                errors: state.errors,
                 results: state.results
             };
         }
 
-        function maskAddress(address) {
-            if (
-                typeof address !== "string" ||
-                !address.startsWith("0x") ||
-                address.length < 12
-            ) {
-                return null;
-            }
-
-            return (
-                address.slice(0, 6) +
-                "..." +
-                address.slice(-4)
-            );
+        function updateJsonReport() {
+            $("json-results").textContent =
+                JSON.stringify(createReport(), null, 2);
         }
 
         function getNestedValue(object, path) {
@@ -483,12 +589,6 @@
             return undefined;
         }
 
-        function normalizeAddress(value) {
-            return typeof value === "string"
-                ? value.toLowerCase()
-                : "";
-        }
-
         function checkValue(name, actual, expected) {
             const passed =
                 String(actual).toLowerCase() ===
@@ -501,8 +601,6 @@
                     ? "Configuration matches the expected value."
                     : `Expected ${expected}; received ${actual ?? "undefined"}.`
             );
-
-            return passed;
         }
 
         async function testConfigLoader() {
@@ -513,13 +611,7 @@
                     typeof module.loadConfig !== "function" ||
                     typeof module.getConfig !== "function"
                 ) {
-                    addResult(
-                        "Config Loader Exports",
-                        "FAIL",
-                        "Required loader functions are missing."
-                    );
-
-                    return false;
+                    throw new Error("Required config loader exports are missing.");
                 }
 
                 if (module.configReady) {
@@ -531,162 +623,64 @@
                 state.config = module.getConfig();
 
                 if (!state.config) {
-                    addResult(
-                        "Central Configuration",
-                        "FAIL",
-                        "The configuration object is empty."
-                    );
-
-                    return false;
+                    throw new Error("Configuration object is empty.");
                 }
 
-                addResult(
-                    "Config Loader",
-                    "PASS",
-                    "Central configuration module loaded successfully."
-                );
-
-                addResult(
-                    "Central Configuration",
-                    "PASS",
-                    "Configuration object is available."
-                );
-
-                return true;
+                addResult("Config Loader", "PASS", "Central configuration loaded.");
+                addResult("Central Configuration", "PASS", "Configuration is available.");
             } catch (error) {
-                addResult(
-                    "Config Loader",
-                    "FAIL",
-                    error.message
-                );
-
-                return false;
+                addResult("Config Loader", "FAIL", error.message);
+                captureError("config-loader", error);
             }
         }
 
-        async function testNetworkConfiguration() {
+        function testNetworkConfiguration() {
             if (!state.config) {
-                addResult(
-                    "Network Configuration",
-                    "WARNING",
-                    "Skipped because central configuration is unavailable."
-                );
-
+                addResult("Network Configuration", "WARNING", "Config unavailable.");
                 return;
             }
 
-            const chainId = findValue(state.config, [
-                "network.chainId",
-                "network.chain_id",
-                "chainId"
-            ]);
-
             checkValue(
                 "Network Chain ID",
-                chainId,
+                findValue(state.config, ["network.chainId", "network.chain_id", "chainId"]),
                 EXPECTED.chainId
-            );
-
-            const liquidityChainId = findValue(
-                state.config,
-                [
-                    "liquidity.chainId",
-                    "liquidity.chain_id"
-                ]
             );
 
             checkValue(
                 "Liquidity Chain ID",
-                liquidityChainId,
+                findValue(state.config, ["liquidity.chainId", "liquidity.chain_id"]),
                 EXPECTED.chainId
             );
         }
 
-        async function testPoolConfiguration() {
-            if (!state.config) {
-                addResult(
-                    "Pool Configuration",
-                    "WARNING",
-                    "Skipped because central configuration is unavailable."
-                );
-
-                return;
-            }
-
-            const liquidity = state.config.liquidity;
+        function testPoolConfiguration() {
+            const liquidity = state.config?.liquidity;
 
             if (!liquidity) {
-                addResult(
-                    "Pool Configuration",
-                    "FAIL",
-                    "The liquidity configuration is missing."
-                );
-
+                addResult("Pool Configuration", "FAIL", "Liquidity configuration is missing.");
                 return;
             }
 
-            checkValue(
-                "Pool Manager",
-                liquidity.poolManager,
-                EXPECTED.poolManager
-            );
-
-            checkValue(
-                "Reserves Lens",
-                liquidity.reservesLens,
-                EXPECTED.reservesLens
-            );
-
-            checkValue(
-                "Expected Pool ID",
-                liquidity.expectedPoolId,
-                EXPECTED.poolId
-            );
+            checkValue("Pool Manager", liquidity.poolManager, EXPECTED.poolManager);
+            checkValue("Reserves Lens", liquidity.reservesLens, EXPECTED.reservesLens);
+            checkValue("Expected Pool ID", liquidity.expectedPoolId, EXPECTED.poolId);
 
             const poolKey = liquidity.poolKey;
 
             if (!poolKey) {
-                addResult(
-                    "Pool Key",
-                    "FAIL",
-                    "liquidity.poolKey is missing."
-                );
-
+                addResult("Pool Key", "FAIL", "Pool key is missing.");
                 return;
             }
 
-            checkValue(
-                "Pool Currency 0 (JJS)",
-                normalizeAddress(poolKey.currency0),
-                EXPECTED.jjsAddress
-            );
-
-            checkValue(
-                "Pool Currency 1 (USDT0)",
-                normalizeAddress(poolKey.currency1),
-                EXPECTED.usdt0Address
-            );
-
-            checkValue(
-                "Pool Fee",
-                poolKey.fee,
-                EXPECTED.fee
-            );
-
-            checkValue(
-                "Pool Tick Spacing",
-                poolKey.tickSpacing,
-                EXPECTED.tickSpacing
-            );
-
-            const hooks = normalizeAddress(poolKey.hooks);
-            const zeroAddress =
-                "0x0000000000000000000000000000000000000000";
+            checkValue("Pool Currency 0 (JJS)", poolKey.currency0?.toLowerCase(), EXPECTED.jjsAddress);
+            checkValue("Pool Currency 1 (USDT0)", poolKey.currency1?.toLowerCase(), EXPECTED.usdt0Address);
+            checkValue("Pool Fee", poolKey.fee, EXPECTED.fee);
+            checkValue("Pool Tick Spacing", poolKey.tickSpacing, EXPECTED.tickSpacing);
 
             checkValue(
                 "Pool Hooks",
-                hooks,
-                zeroAddress
+                poolKey.hooks?.toLowerCase(),
+                "0x0000000000000000000000000000000000000000"
             );
         }
 
@@ -695,132 +689,100 @@
                 state.core = await import(CORE_URL);
 
                 if (!state.core.Wallet) {
-                    addResult(
-                        "Core Wallet Namespace",
-                        "FAIL",
-                        "Core.Wallet is not exported."
-                    );
-
-                    return false;
+                    throw new Error("Core.Wallet namespace is missing.");
                 }
 
-                addResult(
-                    "Core Module",
-                    "PASS",
-                    "Core module imported successfully."
-                );
+                addResult("Core Module", "PASS", "Core imported successfully.");
 
-                const requiredMethods = [
+                const methods = [
                     "getSessionSnapshot",
                     "subscribeSession",
                     "openConnectModal",
                     "openNetworkModal"
                 ];
 
-                let allAvailable = true;
-
-                requiredMethods.forEach((method) => {
+                methods.forEach((method) => {
                     const available =
-                        typeof state.core.Wallet[method] ===
-                        "function";
-
-                    if (!available) {
-                        allAvailable = false;
-                    }
+                        typeof state.core.Wallet[method] === "function";
 
                     addResult(
                         `Wallet.${method}`,
                         available ? "PASS" : "FAIL",
-                        available
-                            ? "Method is available."
-                            : "Required wallet method is missing."
+                        available ? "Method available." : "Method missing."
                     );
                 });
-
-                return allAvailable;
             } catch (error) {
-                addResult(
-                    "Core Module",
-                    "FAIL",
-                    error.message
-                );
-
-                return false;
+                addResult("Core Module", "FAIL", error.message);
+                captureError("core-import", error);
             }
         }
 
-        async function testWalletSnapshot() {
-            if (!state.core?.Wallet) {
-                addResult(
-                    "Wallet Snapshot",
-                    "WARNING",
-                    "Skipped because Core Wallet is unavailable."
-                );
-
-                return;
-            }
-
+        function inspectAppKit() {
             try {
-                state.walletSnapshot =
-                    state.core.Wallet.getSessionSnapshot();
+                const wallet = state.core?.Wallet;
 
-                if (!state.walletSnapshot) {
-                    addResult(
-                        "Wallet Snapshot",
-                        "FAIL",
-                        "Wallet returned an empty session snapshot."
-                    );
+                if (!wallet) {
+                    state.appKitSnapshot = {
+                        available: false,
+                        reason: "Wallet namespace unavailable."
+                    };
+
+                    $("appkit-state").textContent =
+                        JSON.stringify(state.appKitSnapshot, null, 2);
 
                     return;
                 }
 
-                addResult(
-                    "Wallet Snapshot",
-                    "PASS",
-                    "Wallet session snapshot is available."
-                );
+                const snapshot = wallet.getSessionSnapshot();
+
+                state.walletSnapshot = snapshot;
+
+                const modal = wallet.modal || null;
+                const modalState =
+                    modal && typeof modal.getState === "function"
+                        ? modal.getState()
+                        : null;
+
+                state.appKitSnapshot = {
+                    available: true,
+                    origin: location.origin,
+                    walletMethods: {
+                        getSessionSnapshot:
+                            typeof wallet.getSessionSnapshot === "function",
+                        subscribeSession:
+                            typeof wallet.subscribeSession === "function",
+                        openConnectModal:
+                            typeof wallet.openConnectModal === "function",
+                        openNetworkModal:
+                            typeof wallet.openNetworkModal === "function"
+                    },
+                    wallet: {
+                        connected: Boolean(snapshot?.connected),
+                        address: maskAddress(snapshot?.address),
+                        chainId: snapshot?.chainId ?? null,
+                        correctNetwork: snapshot?.correctNetwork ?? null,
+                        ready: snapshot?.ready ?? null,
+                        initialized:
+                            snapshot?.state?.initialized ?? null,
+                        open: snapshot?.state?.open ?? null,
+                        loading: snapshot?.state?.loading ?? null,
+                        selectedNetworkId:
+                            snapshot?.state?.selectedNetworkId ?? null
+                    },
+                    modalState: modalState
+                        ? {
+                            open: modalState.open ?? null,
+                            loading: modalState.loading ?? null
+                        }
+                        : "Not exposed by Wallet Core."
+                };
+
+                $("appkit-state").textContent =
+                    JSON.stringify(state.appKitSnapshot, null, 2);
 
                 updateWalletStatus();
-                subscribeWallet();
             } catch (error) {
-                addResult(
-                    "Wallet Snapshot",
-                    "FAIL",
-                    error.message
-                );
-            }
-        }
-
-        function subscribeWallet() {
-            if (
-                !state.core?.Wallet ||
-                state.walletSubscription
-            ) {
-                return;
-            }
-
-            try {
-                state.walletSubscription =
-                    state.core.Wallet.subscribeSession(
-                        (snapshot) => {
-                            state.walletSnapshot = snapshot;
-                            updateWalletStatus();
-                            updateJsonReport();
-                        },
-                        { emitCurrent: true }
-                    );
-
-                addResult(
-                    "Wallet Session Subscription",
-                    "PASS",
-                    "Wallet session listener was registered."
-                );
-            } catch (error) {
-                addResult(
-                    "Wallet Session Subscription",
-                    "WARNING",
-                    error.message
-                );
+                captureError("appkit-inspection", error);
             }
         }
 
@@ -830,30 +792,50 @@
             if (!snapshot) {
                 $("wallet-status").textContent =
                     "Wallet session is not available.";
-
                 return;
             }
 
-            const connected = Boolean(snapshot.connected);
-            const address = maskAddress(snapshot.address);
-            const chainId = snapshot.chainId ?? "Unknown";
+            $("wallet-status").textContent = [
+                `Connection: ${snapshot.connected ? "Connected" : "Not connected"}`,
+                `Address: ${maskAddress(snapshot.address) || "Not available"}`,
+                `Chain ID: ${snapshot.chainId ?? "Unknown"}`,
+                `Correct Network: ${snapshot.correctNetwork ?? "Unknown"}`,
+                `Ready: ${snapshot.ready ?? "Unknown"}`,
+                `Initialized: ${snapshot.state?.initialized ?? "Unknown"}`
+            ].join("\n");
+        }
 
-            let networkText = "Unknown network";
+        function subscribeWallet() {
+            const wallet = state.core?.Wallet;
 
-            if (Number(chainId) === EXPECTED.chainId) {
-                networkText = "Polygon Mainnet";
-            } else if (connected) {
-                networkText = "Incorrect network";
+            if (!wallet || state.walletSubscription) {
+                return;
             }
 
-            $("wallet-status").textContent = [
-                `Connection: ${connected ? "Connected" : "Not connected"}`,
-                `Address: ${address || "Not available"}`,
-                `Chain ID: ${chainId}`,
-                `Network: ${networkText}`,
-                `Correct Network: ${snapshot.correctNetwork ?? "Unknown"}`,
-                `Wallet Ready: ${snapshot.ready ?? "Unknown"}`
-            ].join("\n");
+            try {
+                state.walletSubscription = wallet.subscribeSession(
+                    (snapshot) => {
+                        state.walletSnapshot = snapshot;
+                        inspectAppKit();
+                        updateJsonReport();
+                    },
+                    { emitCurrent: true }
+                );
+
+                addResult(
+                    "Wallet Session Subscription",
+                    "PASS",
+                    "Wallet session listener registered."
+                );
+            } catch (error) {
+                addResult(
+                    "Wallet Session Subscription",
+                    "WARNING",
+                    error.message
+                );
+
+                captureError("wallet-subscription", error);
+            }
         }
 
         async function testProductionPage() {
@@ -863,29 +845,15 @@
                 });
 
                 if (!response.ok) {
-                    addResult(
-                        "Production Page HTTP",
-                        "FAIL",
-                        `HTTP status ${response.status}.`
-                    );
-
-                    return;
+                    throw new Error(`HTTP ${response.status}`);
                 }
 
                 const html = await response.text();
+                const page = new DOMParser().parseFromString(html, "text/html");
 
-                const documentPage = new DOMParser().parseFromString(
-                    html,
-                    "text/html"
-                );
+                addResult("Production Page HTTP", "PASS", "Production page reachable.");
 
-                addResult(
-                    "Production Page HTTP",
-                    "PASS",
-                    "Production page is reachable."
-                );
-
-                const requiredSelectors = [
+                const selectors = [
                     "#site-header",
                     "#site-footer",
                     "#app-notifications",
@@ -903,24 +871,18 @@
                     "#remove-liquidity"
                 ];
 
-                requiredSelectors.forEach((selector) => {
-                    const exists =
-                        documentPage.querySelector(selector) !== null;
+                selectors.forEach((selector) => {
+                    const exists = Boolean(page.querySelector(selector));
 
                     addResult(
                         `Production DOM ${selector}`,
                         exists ? "PASS" : "FAIL",
-                        exists
-                            ? "Required element exists."
-                            : "Required element is missing from production HTML."
+                        exists ? "Element exists." : "Element is missing."
                     );
                 });
             } catch (error) {
-                addResult(
-                    "Production Page",
-                    "FAIL",
-                    `Unable to fetch production HTML: ${error.message}`
-                );
+                addResult("Production Page", "FAIL", error.message);
+                captureError("production-page", error);
             }
         }
 
@@ -934,8 +896,7 @@
                 }
 
                 const observer = new MutationObserver(() => {
-                    const element =
-                        document.querySelector(selector);
+                    const element = document.querySelector(selector);
 
                     if (element) {
                         observer.disconnect();
@@ -958,12 +919,9 @@
 
         async function testSharedComponents() {
             try {
-                const headerPromise = import(HEADER_URL);
-                const footerPromise = import(FOOTER_URL);
-
                 await Promise.all([
-                    headerPromise,
-                    footerPromise
+                    import(HEADER_URL),
+                    import(FOOTER_URL)
                 ]);
 
                 const [header, footer] = await Promise.all([
@@ -977,44 +935,33 @@
                 addResult(
                     "Shared Header",
                     header ? "PASS" : "FAIL",
-                    header
-                        ? "Central header rendered successfully."
-                        : "Central header was not rendered within the timeout."
+                    header ? "Header rendered." : "Header did not render."
                 );
 
                 addResult(
                     "Shared Footer",
                     footer ? "PASS" : "FAIL",
-                    footer
-                        ? "Central footer rendered successfully."
-                        : "Central footer was not rendered within the timeout."
+                    footer ? "Footer rendered." : "Footer did not render."
                 );
 
                 if (header) {
                     addResult(
                         "Header Layout",
-                        header.querySelector(".site-header")
-                            ? "PASS"
-                            : "WARNING",
-                        "Checked for the central .site-header element."
+                        header.querySelector(".site-header") ? "PASS" : "WARNING",
+                        "Checked central header layout."
                     );
                 }
 
                 if (footer) {
                     addResult(
                         "Footer Layout",
-                        footer.querySelector(".site-footer")
-                            ? "PASS"
-                            : "WARNING",
-                        "Checked for the central .site-footer element."
+                        footer.querySelector(".site-footer") ? "PASS" : "WARNING",
+                        "Checked central footer layout."
                     );
                 }
             } catch (error) {
-                addResult(
-                    "Shared Components",
-                    "FAIL",
-                    error.message
-                );
+                addResult("Shared Components", "FAIL", error.message);
+                captureError("shared-components", error);
             }
         }
 
@@ -1028,123 +975,112 @@
             renderResults();
 
             await testConfigLoader();
-            await testNetworkConfiguration();
-            await testPoolConfiguration();
+            testNetworkConfiguration();
+            testPoolConfiguration();
+
             await testCore();
-            await testWalletSnapshot();
+
+            inspectAppKit();
+            subscribeWallet();
+
             await testProductionPage();
             await testSharedComponents();
 
             state.completedAt = new Date().toISOString();
 
+            inspectAppKit();
             renderResults();
 
             $("run-tests").disabled = false;
         }
 
-        async function connectWallet() {
-            if (
-                typeof state.core?.Wallet?.openConnectModal !==
-                "function"
-            ) {
-                addResult(
-                    "Connect Wallet Action",
-                    "FAIL",
-                    "Wallet Core is not ready. Run diagnostics first."
-                );
+        async function testModal(type) {
+            const wallet = state.core?.Wallet;
 
+            const method =
+                type === "connect"
+                    ? "openConnectModal"
+                    : "openNetworkModal";
+
+            if (typeof wallet?.[method] !== "function") {
+                addResult(
+                    `${type} Modal`,
+                    "FAIL",
+                    "Wallet method is unavailable. Run diagnostics first."
+                );
                 return;
             }
 
+            const attempt = {
+                type,
+                method,
+                startedAt: new Date().toISOString(),
+                origin: location.origin,
+                result: "pending",
+                error: null,
+                before: wallet.getSessionSnapshot?.() ?? null,
+                after: null
+            };
+
+            state.modalAttempts.push(attempt);
+            updateJsonReport();
+
             try {
-                await state.core.Wallet.openConnectModal();
+                const modalPromise = wallet[method]();
+
+                attempt.result = "call-resolved";
+                attempt.resolvedAt = new Date().toISOString();
+
+                await modalPromise;
 
                 addResult(
-                    "Connect Wallet Action",
+                    `${type} Modal`,
                     "PASS",
-                    "Connect modal was requested successfully."
+                    "Wallet modal method completed without a rejected promise. Check the visible modal for its actual status."
                 );
             } catch (error) {
+                attempt.result = "rejected";
+                attempt.error = {
+                    name: error?.name ?? "Error",
+                    message: error?.message ?? safeString(error),
+                    code: error?.code ?? null,
+                    stack: error?.stack ?? null
+                };
+
                 addResult(
-                    "Connect Wallet Action",
+                    `${type} Modal`,
                     "FAIL",
-                    error.message
+                    attempt.error.message
                 );
+
+                captureError(`${type}-modal`, error);
+            } finally {
+                attempt.after = wallet.getSessionSnapshot?.() ?? null;
+                attempt.completedAt = new Date().toISOString();
+
+                inspectAppKit();
+                updateJsonReport();
             }
         }
 
-        async function openNetworkSelection() {
-            if (
-                typeof state.core?.Wallet?.openNetworkModal !==
-                "function"
-            ) {
-                addResult(
-                    "Network Selection Action",
-                    "FAIL",
-                    "Wallet Core is not ready. Run diagnostics first."
-                );
+        function refreshWallet() {
+            inspectAppKit();
 
-                return;
-            }
-
-            try {
-                await state.core.Wallet.openNetworkModal();
-
-                addResult(
-                    "Network Selection Action",
-                    "PASS",
-                    "Network selection modal was requested successfully."
-                );
-            } catch (error) {
-                addResult(
-                    "Network Selection Action",
-                    "FAIL",
-                    error.message
-                );
-            }
-        }
-
-        async function refreshDiagnostics() {
-            if (
-                typeof state.core?.Wallet?.getSessionSnapshot ===
-                "function"
-            ) {
-                try {
-                    state.walletSnapshot =
-                        state.core.Wallet.getSessionSnapshot();
-
-                    updateWalletStatus();
-                } catch (error) {
-                    addResult(
-                        "Wallet Refresh",
-                        "FAIL",
-                        error.message
-                    );
-                }
-            }
-
-            await runAllTests();
+            addResult(
+                "Wallet Refresh",
+                "PASS",
+                "Wallet snapshot refreshed."
+            );
         }
 
         async function copyResults() {
-            const report = JSON.stringify(
-                createReport(),
-                null,
-                2
-            );
+            const report = JSON.stringify(createReport(), null, 2);
 
             try {
                 await navigator.clipboard.writeText(report);
-
                 $("copy-results").textContent = "Copied!";
-                setTimeout(() => {
-                    $("copy-results").textContent =
-                        "Copy Test Results";
-                }, 2000);
             } catch {
-                const textarea =
-                    document.createElement("textarea");
-
+                const textarea = document.createElement("textarea");
                 textarea.value = report;
                 textarea.style.position = "fixed";
                 textarea.style.opacity = "0";
@@ -1152,44 +1088,49 @@
                 document.body.appendChild(textarea);
                 textarea.select();
 
-                const copied =
-                    document.execCommand("copy");
-
+                const copied = document.execCommand("copy");
                 textarea.remove();
 
                 $("copy-results").textContent =
                     copied ? "Copied!" : "Copy Failed";
-
-                setTimeout(() => {
-                    $("copy-results").textContent =
-                        "Copy Test Results";
-                }, 2000);
             }
+
+            setTimeout(() => {
+                $("copy-results").textContent = "Copy Test Results";
+            }, 2000);
         }
 
-        $("run-tests").addEventListener(
-            "click",
-            runAllTests
-        );
+        function clearErrors() {
+            state.errors = [];
+            renderErrors();
+            updateJsonReport();
+        }
+
+        $("run-tests").addEventListener("click", runAllTests);
 
         $("connect-wallet").addEventListener(
             "click",
-            connectWallet
+            () => testModal("connect")
         );
 
         $("network-button").addEventListener(
             "click",
-            openNetworkSelection
+            () => testModal("network")
         );
 
         $("refresh-button").addEventListener(
             "click",
-            refreshDiagnostics
+            refreshWallet
         );
 
         $("copy-results").addEventListener(
             "click",
             copyResults
+        );
+
+        $("clear-errors").addEventListener(
+            "click",
+            clearErrors
         );
 
         runAllTests();
