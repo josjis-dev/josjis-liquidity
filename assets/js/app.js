@@ -1,32 +1,14 @@
-/**
-
-* josjis Liquidity Center
-* 
-* Responsibilities:
-* - Initialize shared website components.
-* - Load centralized application configuration.
-* - Connect to the shared josjis Core.
-* - Synchronize wallet and network state.
-* - Display configured liquidity pool information.
-* - Provide safe placeholders for unfinished features.
-* 
-* Security:
-* - No hardcoded contract addresses.
-* - No fabricated liquidity statistics.
-* - No liquidity transactions before DEX integration is verified.
-    */
-
 import {
-configReady,
-getConfig
+    configReady,
+    getConfig
 } from "https://josjis.dev/config/config-loader.js";
 
 import * as Core from "https://josjis.dev/assets/js/core/index.js";
 
 import {
-initializeComponents,
-notify,
-escapeHTML
+    initializeComponents,
+    notify,
+    escapeHTML
 } from "./components.js";
 
 // ============================================================
@@ -34,81 +16,87 @@ escapeHTML
 // ============================================================
 
 const state = {
-initialized: false,
-config: null,
-wallet: null,
-pool: null,
-unsubscribeWallet: null,
-listenersInitialized: false
+    initialized: false,
+    initializing: false,
+    config: null,
+    wallet: null,
+    pool: null,
+    unsubscribeWallet: null,
+    listenersInitialized: false
 };
 
 // ============================================================
-// DOM SELECTORS
+// SELECTORS
 // ============================================================
 
-const SELECTORS = {
-connectButton: "#connect-wallet",
-networkStatus: "#network-status",
+const SELECTORS = Object.freeze({
+    connectButton: "#connect-wallet",
+    networkStatus: "#network-status",
 
-totalTvl: "#total-tvl",
-totalPools: "#total-pools",
-tradingVolume: "#trading-volume",
-activeProviders: "#active-providers",
+    totalTvl: "#total-tvl",
+    totalPools: "#total-pools",
+    tradingVolume: "#trading-volume",
+    activeProviders: "#active-providers",
 
-poolList: "#pool-list",
-poolSearch: "#pool-search",
-poolFilter: "#pool-filter",
+    poolList: "#pool-list",
+    poolSearch: "#pool-search",
+    poolFilter: "#pool-filter",
 
-liquidityList: "#my-liquidity-list",
+    liquidityList: "#my-liquidity-list",
 
-addButton: "#add-liquidity",
-removeButton: "#remove-liquidity"
-
-};
+    addButton: "#add-liquidity",
+    removeButton: "#remove-liquidity"
+});
 
 // ============================================================
 // DOM UTILITIES
 // ============================================================
 
 function getElement(selector) {
-return document.querySelector(selector);
+    return document.querySelector(selector);
 }
 
 function setText(selector, value) {
-const element = getElement(selector);
+    const element = getElement(selector);
 
-if (element) {
-    element.textContent = String(value ?? "");
-}
-
+    if (element) {
+        element.textContent = String(value ?? "");
+    }
 }
 
 function setButtonState(button, text, disabled = false) {
-if (!button) {
-return;
-}
+    if (!button) {
+        return;
+    }
 
-button.textContent = text;
-button.disabled = disabled;
-
+    button.textContent = text;
+    button.disabled = disabled;
 }
 
 function showEmptyState(container, message) {
-if (!container) {
-return;
+    if (!container) {
+        return;
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "empty-state";
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = message;
+
+    wrapper.appendChild(paragraph);
+    container.replaceChildren(wrapper);
 }
 
-const paragraph = document.createElement("p");
+function setPoolLoading(isLoading) {
+    const container = getElement(SELECTORS.poolList);
 
-paragraph.textContent = message;
-
-const wrapper = document.createElement("div");
-
-wrapper.className = "empty-state";
-wrapper.appendChild(paragraph);
-
-container.replaceChildren(wrapper);
-
+    if (container) {
+        container.setAttribute(
+            "aria-busy",
+            String(isLoading)
+        );
+    }
 }
 
 // ============================================================
@@ -116,17 +104,16 @@ container.replaceChildren(wrapper);
 // ============================================================
 
 function isValidAddress(address, allowZero = false) {
-if (
-typeof address !== "string" ||
-!/^0x[a-fA-F0-9]{40}$/.test(address)
-) {
-return false;
-}
+    if (
+        typeof address !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(address)
+    ) {
+        return false;
+    }
 
-const isZeroAddress = /^0x0{40}$/i.test(address);
+    const isZeroAddress = /^0x0{40}$/i.test(address);
 
-return allowZero || !isZeroAddress;
-
+    return allowZero || !isZeroAddress;
 }
 
 // ============================================================
@@ -134,123 +121,103 @@ return allowZero || !isZeroAddress;
 // ============================================================
 
 function validateConfiguration(config) {
-if (
-!config ||
-typeof config !== "object" ||
-Array.isArray(config)
-) {
-throw new Error(
-"Central application configuration is unavailable."
-);
-}
+    if (
+        !config ||
+        typeof config !== "object" ||
+        Array.isArray(config)
+    ) {
+        throw new Error(
+            "Central application configuration is unavailable."
+        );
+    }
 
-const chainId = Number(config.network?.chainId);
+    const chainId = Number(config.network?.chainId);
 
-if (
-    !Number.isSafeInteger(chainId) ||
-    chainId <= 0
-) {
-    throw new Error(
-        "Invalid configured blockchain network."
-    );
-}
+    if (chainId !== 137) {
+        throw new Error(
+            "The Liquidity Center currently supports Polygon Mainnet only."
+        );
+    }
 
-if (chainId !== 137) {
-    throw new Error(
-        "The Liquidity Center currently supports Polygon Mainnet only."
-    );
-}
+    const liquidity = config.liquidity;
 
-const liquidity = config.liquidity;
+    if (
+        !liquidity ||
+        Number(liquidity.chainId) !== chainId
+    ) {
+        throw new Error(
+            "Liquidity configuration does not match the application network."
+        );
+    }
 
-if (
-    !liquidity ||
-    Number(liquidity.chainId) !== chainId
-) {
-    throw new Error(
-        "Liquidity configuration does not match the application network."
-    );
-}
+    const poolKey = liquidity.poolKey;
 
-const poolKey = liquidity.poolKey;
+    if (!poolKey || typeof poolKey !== "object") {
+        throw new Error(
+            "Liquidity pool key configuration is missing."
+        );
+    }
 
-if (
-    !poolKey ||
-    typeof poolKey !== "object"
-) {
-    throw new Error(
-        "Liquidity pool key configuration is missing."
-    );
-}
+    if (
+        !isValidAddress(poolKey.currency0, true) ||
+        !isValidAddress(poolKey.currency1, true) ||
+        !isValidAddress(poolKey.hooks, true)
+    ) {
+        throw new Error(
+            "Invalid configured liquidity pool key."
+        );
+    }
 
-/*
- * Zero address is valid for native currency
- * and for a pool without a hooks contract.
- */
+    if (
+        poolKey.currency0.toLowerCase() ===
+        poolKey.currency1.toLowerCase()
+    ) {
+        throw new Error(
+            "Pool currencies must be different."
+        );
+    }
 
-if (
-    !isValidAddress(poolKey.currency0, true) ||
-    !isValidAddress(poolKey.currency1, true) ||
-    !isValidAddress(poolKey.hooks, true)
-) {
-    throw new Error(
-        "Invalid configured liquidity pool key."
-    );
-}
+    const fee = Number(poolKey.fee);
+    const tickSpacing = Number(poolKey.tickSpacing);
 
-if (
-    poolKey.currency0.toLowerCase() ===
-    poolKey.currency1.toLowerCase()
-) {
-    throw new Error(
-        "Pool currencies must be different."
-    );
-}
+    if (
+        !Number.isSafeInteger(fee) ||
+        fee < 0 ||
+        fee > 1000000
+    ) {
+        throw new Error("Invalid configured pool fee.");
+    }
 
-const fee = Number(poolKey.fee);
-const tickSpacing = Number(poolKey.tickSpacing);
+    if (
+        !Number.isSafeInteger(tickSpacing) ||
+        tickSpacing <= 0
+    ) {
+        throw new Error(
+            "Invalid configured pool tick spacing."
+        );
+    }
 
-if (
-    !Number.isSafeInteger(fee) ||
-    fee < 0 ||
-    fee > 1000000
-) {
-    throw new Error(
-        "Invalid configured pool fee."
-    );
-}
+    if (
+        !isValidAddress(liquidity.poolManager) ||
+        !isValidAddress(liquidity.reservesLens)
+    ) {
+        throw new Error(
+            "Invalid configured liquidity contract address."
+        );
+    }
 
-if (
-    !Number.isSafeInteger(tickSpacing) ||
-    tickSpacing <= 0
-) {
-    throw new Error(
-        "Invalid configured pool tick spacing."
-    );
-}
+    if (
+        typeof liquidity.expectedPoolId !== "string" ||
+        !/^0x[a-fA-F0-9]{64}$/.test(
+            liquidity.expectedPoolId
+        )
+    ) {
+        throw new Error(
+            "Invalid configured pool identifier."
+        );
+    }
 
-if (
-    !isValidAddress(liquidity.poolManager) ||
-    !isValidAddress(liquidity.reservesLens)
-) {
-    throw new Error(
-        "Invalid configured liquidity contract address."
-    );
-}
-
-if (
-    typeof liquidity.expectedPoolId !== "string" ||
-    !/^0x[a-fA-F0-9]{64}$/.test(
-        liquidity.expectedPoolId
-    )
-) {
-    throw new Error(
-        "Invalid configured pool identifier."
-    );
-}
-
-return true;
-
+    return true;
 }
 
 // ============================================================
@@ -258,24 +225,23 @@ return true;
 // ============================================================
 
 function getTokenSymbol(address) {
-const tokens = state.config?.tokens || {};
+    const tokens = state.config?.tokens || {};
 
-for (const token of Object.values(tokens)) {
-    if (
-        token?.address &&
-        typeof token.address === "string" &&
-        token.address.toLowerCase() === address.toLowerCase()
-    ) {
-        return token.symbol || "Unknown Token";
+    for (const token of Object.values(tokens)) {
+        if (
+            token?.address &&
+            typeof token.address === "string" &&
+            token.address.toLowerCase() === address.toLowerCase()
+        ) {
+            return token.symbol || "Unknown Token";
+        }
     }
-}
 
-if (/^0x0{40}$/i.test(address)) {
-    return "Native Token";
-}
+    if (/^0x0{40}$/i.test(address)) {
+        return "Native Token";
+    }
 
-return "Unknown Token";
-
+    return "Unknown Token";
 }
 
 // ============================================================
@@ -283,31 +249,28 @@ return "Unknown Token";
 // ============================================================
 
 function loadPoolConfiguration() {
-const liquidity = state.config.liquidity;
-const poolKey = liquidity.poolKey;
+    const liquidity = state.config.liquidity;
+    const poolKey = liquidity.poolKey;
 
-state.pool = {
-    id: liquidity.expectedPoolId,
+    state.pool = {
+        id: liquidity.expectedPoolId,
+        manager: liquidity.poolManager,
+        reservesLens: liquidity.reservesLens,
 
-    manager: liquidity.poolManager,
-    reservesLens: liquidity.reservesLens,
+        token0: {
+            address: poolKey.currency0,
+            symbol: getTokenSymbol(poolKey.currency0)
+        },
 
-    token0: {
-        address: poolKey.currency0,
-        symbol: getTokenSymbol(poolKey.currency0)
-    },
+        token1: {
+            address: poolKey.currency1,
+            symbol: getTokenSymbol(poolKey.currency1)
+        },
 
-    token1: {
-        address: poolKey.currency1,
-        symbol: getTokenSymbol(poolKey.currency1)
-    },
-
-    fee: Number(poolKey.fee),
-    tickSpacing: Number(poolKey.tickSpacing),
-
-    hooks: poolKey.hooks
-};
-
+        fee: Number(poolKey.fee),
+        tickSpacing: Number(poolKey.tickSpacing),
+        hooks: poolKey.hooks
+    };
 }
 
 // ============================================================
@@ -315,10 +278,10 @@ state.pool = {
 // ============================================================
 
 function initializeStatistics() {
-setText(SELECTORS.totalTvl, "—");
-setText(SELECTORS.totalPools, "—");
-setText(SELECTORS.tradingVolume, "—");
-setText(SELECTORS.activeProviders, "—");
+    setText(SELECTORS.totalTvl, "—");
+    setText(SELECTORS.totalPools, "—");
+    setText(SELECTORS.tradingVolume, "—");
+    setText(SELECTORS.activeProviders, "—");
 }
 
 // ============================================================
@@ -326,100 +289,94 @@ setText(SELECTORS.activeProviders, "—");
 // ============================================================
 
 function renderPool() {
-const container = getElement(SELECTORS.poolList);
+    const container = getElement(SELECTORS.poolList);
 
-if (!container || !state.pool) {
-    return;
-}
+    if (!container || !state.pool) {
+        setPoolLoading(false);
+        return;
+    }
 
-const pool = state.pool;
+    const pool = state.pool;
 
-const searchInput = getElement(SELECTORS.poolSearch);
-const filterInput = getElement(SELECTORS.poolFilter);
+    const searchTerm = (
+        getElement(SELECTORS.poolSearch)?.value || ""
+    ).trim().toLowerCase();
 
-const searchTerm = (
-    searchInput?.value || ""
-).trim().toLowerCase();
+    const filter = getElement(SELECTORS.poolFilter)?.value || "all";
 
-const filter = filterInput?.value || "all";
+    const pairName =
+        `${pool.token0.symbol}/${pool.token1.symbol}`;
 
-const pairName =
-    `${pool.token0.symbol}/${pool.token1.symbol}`;
+    const matchesSearch =
+        pairName.toLowerCase().includes(searchTerm) ||
+        pool.id.toLowerCase().includes(searchTerm);
 
-const matchesSearch =
-    pairName.toLowerCase().includes(searchTerm) ||
-    pool.id.toLowerCase().includes(searchTerm);
+    if (!matchesSearch) {
+        showEmptyState(
+            container,
+            "No configured pools match your search."
+        );
 
-/*
- * The pool remains unverified until its
- * on-chain existence and status are checked.
- */
+        setPoolLoading(false);
+        return;
+    }
 
-if (!matchesSearch || filter === "active") {
-    showEmptyState(
-        container,
-        "No verified liquidity pools match this filter."
-    );
+    if (filter === "active") {
+        showEmptyState(
+            container,
+            "No pools have been verified as active yet."
+        );
 
-    return;
-}
+        setPoolLoading(false);
+        return;
+    }
 
-const feePercentage = (
-    pool.fee / 10000
-).toFixed(4);
+    const feePercentage = (pool.fee / 10000).toFixed(4);
 
-const card = document.createElement("article");
+    const card = document.createElement("article");
+    card.className = "pool-card";
 
-card.className = "pool-card";
+    card.innerHTML = `
+        <div class="pool-card-main">
+            <h3>${escapeHTML(pairName)}</h3>
 
-card.innerHTML = `
-    <div>
-        <h3>${escapeHTML(pairName)}</h3>
+            <p>
+                Configured pool · On-chain status not verified
+            </p>
 
-        <p>
-            Configured pool · On-chain status not verified
-        </p>
-
-        <p>
-            Pool ID:
-            ${escapeHTML(pool.id.slice(0, 10))}...
-            ${escapeHTML(pool.id.slice(-8))}
-        </p>
-    </div>
-
-    <div class="pool-details">
-
-        <div class="pool-detail">
-            <span>Fee</span>
-            <strong>${escapeHTML(feePercentage)}%</strong>
+            <p class="pool-id">
+                Pool ID:
+                ${escapeHTML(pool.id.slice(0, 10))}...
+                ${escapeHTML(pool.id.slice(-8))}
+            </p>
         </div>
 
-        <div class="pool-detail">
-            <span>Tick Spacing</span>
-            <strong>${escapeHTML(pool.tickSpacing)}</strong>
+        <div class="pool-details">
+            <div class="pool-detail">
+                <span>Fee</span>
+                <strong>${escapeHTML(feePercentage)}%</strong>
+            </div>
+
+            <div class="pool-detail">
+                <span>Tick Spacing</span>
+                <strong>${escapeHTML(pool.tickSpacing)}</strong>
+            </div>
+
+            <div class="pool-detail">
+                <span>Status</span>
+                <strong>Unverified</strong>
+            </div>
         </div>
+    `;
 
-        <div class="pool-detail">
-            <span>Status</span>
-            <strong>Unverified</strong>
-        </div>
+    const information = document.createElement("div");
+    information.className = "pool-information";
 
-    </div>
-`;
+    information.textContent =
+        "Live reserves, TVL, trading volume, and provider data are not available yet.";
 
-const information = document.createElement("div");
-
-information.className = "empty-state";
-
-const message = document.createElement("p");
-
-message.textContent =
-    "Live pool reserves, TVL, volume, and provider data are not available yet.";
-
-information.appendChild(message);
-
-container.replaceChildren(card, information);
-
+    container.replaceChildren(card, information);
+    setPoolLoading(false);
 }
 
 // ============================================================
@@ -427,71 +384,69 @@ container.replaceChildren(card, information);
 // ============================================================
 
 function renderWallet(snapshot) {
-if (!snapshot || typeof snapshot !== "object") {
-throw new Error(
-"Invalid wallet session snapshot."
-);
-}
+    if (!snapshot || typeof snapshot !== "object") {
+        throw new Error(
+            "Invalid wallet session snapshot."
+        );
+    }
 
-state.wallet = snapshot;
+    state.wallet = snapshot;
 
-const connectButton = getElement(
-    SELECTORS.connectButton
-);
+    const connectButton = getElement(
+        SELECTORS.connectButton
+    );
 
-const networkStatus = getElement(
-    SELECTORS.networkStatus
-);
+    const networkStatus = getElement(
+        SELECTORS.networkStatus
+    );
 
-if (
-    !snapshot.connected ||
-    !snapshot.address
-) {
+    if (
+        !snapshot.connected ||
+        !snapshot.address
+    ) {
+        setButtonState(
+            connectButton,
+            "Connect Wallet"
+        );
+
+        if (networkStatus) {
+            networkStatus.textContent =
+                "Wallet Not Connected";
+        }
+
+        renderDisconnectedPositions();
+        return;
+    }
+
+    const shortAddress =
+        `${snapshot.address.slice(0, 6)}...` +
+        `${snapshot.address.slice(-4)}`;
+
+    if (snapshot.correctNetwork) {
+        setButtonState(
+            connectButton,
+            shortAddress
+        );
+
+        if (networkStatus) {
+            networkStatus.textContent =
+                "Polygon Mainnet Connected";
+        }
+
+        renderConnectedPositions(snapshot);
+        return;
+    }
+
     setButtonState(
         connectButton,
-        "Connect Wallet"
+        "Switch to Polygon"
     );
 
     if (networkStatus) {
-        networkStatus.textContent = "Wallet Not Connected";
+        networkStatus.textContent = "Wrong Network";
     }
 
-    renderDisconnectedPositions();
-
-    return;
-}
-
-const shortAddress =
-    `${snapshot.address.slice(0, 6)}...` +
-    `${snapshot.address.slice(-4)}`;
-
-if (snapshot.correctNetwork) {
-    setButtonState(
-        connectButton,
-        shortAddress
-    );
-
-    if (networkStatus) {
-        networkStatus.textContent =
-            "Polygon Mainnet Connected";
-    }
-
-    renderConnectedPositions(snapshot);
-
-    return;
-}
-
-setButtonState(
-    connectButton,
-    "Switch to Polygon"
-);
-
-if (networkStatus) {
-    networkStatus.textContent = "Wrong Network";
-}
-
-renderWrongNetworkPositions();
-
+    renderWrongNetworkPositions();
 }
 
 // ============================================================
@@ -499,56 +454,41 @@ renderWrongNetworkPositions();
 // ============================================================
 
 function renderDisconnectedPositions() {
-const container = getElement(
-SELECTORS.liquidityList
-);
-
-showEmptyState(
-    container,
-    "Connect your wallet to view your liquidity positions."
-);
-
+    showEmptyState(
+        getElement(SELECTORS.liquidityList),
+        "Connect your wallet to view your liquidity positions."
+    );
 }
 
 function renderWrongNetworkPositions() {
-const container = getElement(
-SELECTORS.liquidityList
-);
-
-showEmptyState(
-    container,
-    "Please connect to Polygon Mainnet to continue."
-);
-
+    showEmptyState(
+        getElement(SELECTORS.liquidityList),
+        "Please connect to Polygon Mainnet to continue."
+    );
 }
 
 function renderConnectedPositions(snapshot) {
-const container = getElement(
-SELECTORS.liquidityList
-);
+    const container = getElement(
+        SELECTORS.liquidityList
+    );
 
-if (!container) {
-    return;
-}
+    if (!container) {
+        return;
+    }
 
-const wrapper = document.createElement("div");
+    const wrapper = document.createElement("div");
+    wrapper.className = "empty-state";
 
-wrapper.className = "empty-state";
+    const address = document.createElement("p");
+    address.textContent =
+        `Wallet connected: ${snapshot.address}`;
 
-const address = document.createElement("p");
+    const information = document.createElement("p");
+    information.textContent =
+        "Liquidity position indexing has not been integrated yet.";
 
-address.textContent =
-    `Wallet connected: ${snapshot.address}`;
-
-const information = document.createElement("p");
-
-information.textContent =
-    "Liquidity position indexing has not been integrated yet.";
-
-wrapper.append(address, information);
-
-container.replaceChildren(wrapper);
-
+    wrapper.append(address, information);
+    container.replaceChildren(wrapper);
 }
 
 // ============================================================
@@ -556,34 +496,67 @@ container.replaceChildren(wrapper);
 // ============================================================
 
 async function handleConnectWallet() {
-try {
-const snapshot =
-Core.Wallet.getSessionSnapshot();
+    const button = getElement(
+        SELECTORS.connectButton
+    );
 
     if (
-        snapshot.connected &&
-        !snapshot.correctNetwork
+        !Core.Wallet ||
+        typeof Core.Wallet.getSessionSnapshot !== "function"
     ) {
-        Core.Wallet.openNetworkModal();
-
+        notify(
+            "The shared wallet service is unavailable.",
+            "error"
+        );
         return;
     }
 
-    Core.Wallet.openConnectModal();
+    try {
+        const snapshot = Core.Wallet.getSessionSnapshot();
 
-} catch (error) {
-    console.error(
-        "[josjis Liquidity] Wallet connection failed:",
-        error
-    );
+        if (
+            snapshot?.connected &&
+            !snapshot.correctNetwork
+        ) {
+            if (
+                typeof Core.Wallet.openNetworkModal !== "function"
+            ) {
+                throw new Error(
+                    "Network selection is unavailable."
+                );
+            }
 
-    notify(
-        error?.message ||
-        "Unable to open wallet connection.",
-        "error"
-    );
-}
+            await Core.Wallet.openNetworkModal();
+            return;
+        }
 
+        if (
+            typeof Core.Wallet.openConnectModal !== "function"
+        ) {
+            throw new Error(
+                "Wallet connection interface is unavailable."
+            );
+        }
+
+        await Core.Wallet.openConnectModal();
+
+    } catch (error) {
+        console.error(
+            "[josjis Liquidity] Wallet connection failed:",
+            error
+        );
+
+        notify(
+            error?.message ||
+            "Unable to open wallet connection.",
+            "error"
+        );
+
+    } finally {
+        if (button && !state.wallet?.connected) {
+            button.disabled = false;
+        }
+    }
 }
 
 // ============================================================
@@ -591,23 +564,22 @@ Core.Wallet.getSessionSnapshot();
 // ============================================================
 
 function initializeWallet() {
-if (
-!Core.Wallet ||
-typeof Core.Wallet.getSessionSnapshot !== "function" ||
-typeof Core.Wallet.subscribeSession !== "function"
-) {
-throw new Error(
-"The shared josjis Wallet Core is unavailable."
-);
-}
+    if (
+        !Core.Wallet ||
+        typeof Core.Wallet.getSessionSnapshot !== "function" ||
+        typeof Core.Wallet.subscribeSession !== "function"
+    ) {
+        throw new Error(
+            "The shared josjis Wallet Core is unavailable."
+        );
+    }
 
-const initialSnapshot =
-    Core.Wallet.getSessionSnapshot();
+    const initialSnapshot =
+        Core.Wallet.getSessionSnapshot();
 
-renderWallet(initialSnapshot);
+    renderWallet(initialSnapshot);
 
-state.unsubscribeWallet =
-    Core.Wallet.subscribeSession(
+    const unsubscribe = Core.Wallet.subscribeSession(
         snapshot => {
             try {
                 renderWallet(snapshot);
@@ -623,6 +595,9 @@ state.unsubscribeWallet =
         }
     );
 
+    if (typeof unsubscribe === "function") {
+        state.unsubscribeWallet = unsubscribe;
+    }
 }
 
 // ============================================================
@@ -630,27 +605,22 @@ state.unsubscribeWallet =
 // ============================================================
 
 function handleAddLiquidity() {
-notify(
-"Add Liquidity is not available yet. DEX transaction integration is pending.",
-"warning"
-);
+    notify(
+        "Add Liquidity is not available yet. DEX transaction integration is pending.",
+        "warning"
+    );
 }
 
 function handleRemoveLiquidity() {
-const section = getElement(
-SELECTORS.liquidityList
-);
+    getElement(SELECTORS.liquidityList)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
 
-section?.scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-});
-
-notify(
-    "Liquidity position management is not available yet.",
-    "info"
-);
-
+    notify(
+        "Liquidity position management is not available yet.",
+        "info"
+    );
 }
 
 // ============================================================
@@ -658,57 +628,36 @@ notify(
 // ============================================================
 
 function initializeEventListeners() {
-if (state.listenersInitialized) {
-return;
-}
+    if (state.listenersInitialized) {
+        return;
+    }
 
-const connectButton = getElement(
-    SELECTORS.connectButton
-);
+    getElement(SELECTORS.connectButton)?.addEventListener(
+        "click",
+        handleConnectWallet
+    );
 
-const addButton = getElement(
-    SELECTORS.addButton
-);
+    getElement(SELECTORS.addButton)?.addEventListener(
+        "click",
+        handleAddLiquidity
+    );
 
-const removeButton = getElement(
-    SELECTORS.removeButton
-);
+    getElement(SELECTORS.removeButton)?.addEventListener(
+        "click",
+        handleRemoveLiquidity
+    );
 
-const searchInput = getElement(
-    SELECTORS.poolSearch
-);
+    getElement(SELECTORS.poolSearch)?.addEventListener(
+        "input",
+        renderPool
+    );
 
-const filterInput = getElement(
-    SELECTORS.poolFilter
-);
+    getElement(SELECTORS.poolFilter)?.addEventListener(
+        "change",
+        renderPool
+    );
 
-connectButton?.addEventListener(
-    "click",
-    handleConnectWallet
-);
-
-addButton?.addEventListener(
-    "click",
-    handleAddLiquidity
-);
-
-removeButton?.addEventListener(
-    "click",
-    handleRemoveLiquidity
-);
-
-searchInput?.addEventListener(
-    "input",
-    renderPool
-);
-
-filterInput?.addEventListener(
-    "change",
-    renderPool
-);
-
-state.listenersInitialized = true;
-
+    state.listenersInitialized = true;
 }
 
 // ============================================================
@@ -716,67 +665,82 @@ state.listenersInitialized = true;
 // ============================================================
 
 async function initializeApplication() {
-if (state.initialized) {
-return;
-}
-
-try {
-    initializeStatistics();
-
-    await initializeComponents();
-
-    await configReady;
-
-    state.config = getConfig();
-
-    validateConfiguration(state.config);
-
-    loadPoolConfiguration();
-
-    renderPool();
-
-    initializeWallet();
-
-    initializeEventListeners();
-
-    state.initialized = true;
-
-    console.info(
-        "[josjis Liquidity] Application initialized successfully."
-    );
-
-} catch (error) {
-    console.error(
-        "[josjis Liquidity] Application initialization failed:",
-        error
-    );
-
-    if (typeof state.unsubscribeWallet === "function") {
-        state.unsubscribeWallet();
-        state.unsubscribeWallet = null;
+    if (state.initialized || state.initializing) {
+        return;
     }
 
-    setText(
-        SELECTORS.networkStatus,
-        "Initialization Failed"
-    );
+    state.initializing = true;
 
-    const poolContainer = getElement(
-        SELECTORS.poolList
-    );
+    setPoolLoading(true);
 
-    showEmptyState(
-        poolContainer,
-        "Unable to initialize the Liquidity Center. Please refresh the page or try again later."
-    );
+    try {
+        initializeStatistics();
 
-    notify(
-        error?.message ||
-        "Application initialization failed.",
-        "error"
-    );
-}
+        setText(
+            SELECTORS.networkStatus,
+            "Initializing"
+        );
 
+        await initializeComponents();
+
+        await configReady;
+
+        state.config = getConfig();
+
+        validateConfiguration(state.config);
+
+        loadPoolConfiguration();
+
+        renderPool();
+
+        initializeWallet();
+
+        initializeEventListeners();
+
+        state.initialized = true;
+
+        console.info(
+            "[josjis Liquidity] Application initialized successfully."
+        );
+
+        notify(
+            "Liquidity Center is ready.",
+            "success"
+        );
+
+    } catch (error) {
+        console.error(
+            "[josjis Liquidity] Application initialization failed:",
+            error
+        );
+
+        if (typeof state.unsubscribeWallet === "function") {
+            state.unsubscribeWallet();
+            state.unsubscribeWallet = null;
+        }
+
+        setText(
+            SELECTORS.networkStatus,
+            "Initialization Failed"
+        );
+
+        showEmptyState(
+            getElement(SELECTORS.poolList),
+            "Unable to initialize the Liquidity Center. Please refresh the page or try again later."
+        );
+
+        renderDisconnectedPositions();
+
+        notify(
+            error?.message ||
+            "Application initialization failed.",
+            "error"
+        );
+
+    } finally {
+        state.initializing = false;
+        setPoolLoading(false);
+    }
 }
 
 // ============================================================
@@ -784,12 +748,10 @@ try {
 // ============================================================
 
 function cleanupApplication() {
-if (typeof state.unsubscribeWallet === "function") {
-state.unsubscribeWallet();
-
-    state.unsubscribeWallet = null;
-}
-
+    if (typeof state.unsubscribeWallet === "function") {
+        state.unsubscribeWallet();
+        state.unsubscribeWallet = null;
+    }
 }
 
 // ============================================================
@@ -797,21 +759,17 @@ state.unsubscribeWallet();
 // ============================================================
 
 window.addEventListener(
-"pagehide",
-cleanupApplication,
-{
-once: true
-}
+    "pagehide",
+    cleanupApplication,
+    { once: true }
 );
 
 if (document.readyState === "loading") {
-document.addEventListener(
-"DOMContentLoaded",
-initializeApplication,
-{
-once: true
-}
-);
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeApplication,
+        { once: true }
+    );
 } else {
-initializeApplication();
+    initializeApplication();
 }
