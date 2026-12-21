@@ -1,66 +1,15 @@
 /**
  * Liquidity Center header integration.
  *
- * Loads the centralized josjis header after marking its target container.
+ * Uses the centralized josjis header renderer.
  */
 
-const HEADER_MODULE_URL = "https://josjis.dev/assets/js/header.js";
-const HEADER_WRAPPER_ID = "josjis-shared-header";
-const HEADER_TIMEOUT = 15000;
+const HEADER_MODULE_URL =
+    "https://josjis.dev/assets/js/header.js";
+
+const HEADER_SELECTOR = "#josjis-shared-header";
 
 let initializationPromise = null;
-
-/**
- * Wait for the centralized header to render.
- *
- * @returns {Promise<HTMLElement>}
- */
-function waitForHeader() {
-    const existingHeader = document.querySelector(
-        `#${HEADER_WRAPPER_ID} .site-header`
-    );
-
-    if (existingHeader) {
-        return Promise.resolve(existingHeader);
-    }
-
-    return new Promise((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-            const header = document.querySelector(
-                `#${HEADER_WRAPPER_ID} .site-header`
-            );
-
-            if (header) {
-                cleanup();
-                resolve(header);
-            }
-        });
-
-        const timeoutId = window.setTimeout(() => {
-            cleanup();
-            reject(new Error("The shared header did not render in time."));
-        }, HEADER_TIMEOUT);
-
-        function cleanup() {
-            observer.disconnect();
-            window.clearTimeout(timeoutId);
-        }
-
-        observer.observe(document.documentElement, {
-            childList: true,
-            subtree: true
-        });
-
-        const header = document.querySelector(
-            `#${HEADER_WRAPPER_ID} .site-header`
-        );
-
-        if (header) {
-            cleanup();
-            resolve(header);
-        }
-    });
-}
 
 /**
  * Initialize the centralized header.
@@ -79,16 +28,54 @@ export function initializeHeader(target = "#site-header") {
             : target;
 
         if (!(container instanceof HTMLElement)) {
-            throw new Error("Header container was not found.");
+            throw new Error(
+                "Header container was not found."
+            );
         }
 
-        container.setAttribute("data-josjis-header", "");
+        container.setAttribute(
+            "data-josjis-header",
+            ""
+        );
 
-        await import(HEADER_MODULE_URL);
+        const headerModule = await import(
+            HEADER_MODULE_URL
+        );
 
-        return waitForHeader();
+        if (
+            !headerModule ||
+            typeof headerModule.renderHeader !== "function"
+        ) {
+            throw new Error(
+                "Central header renderer is unavailable."
+            );
+        }
+
+        await headerModule.renderHeader(container);
+
+        const headerWrapper = document.querySelector(
+            HEADER_SELECTOR
+        );
+
+        const header = headerWrapper?.querySelector(
+            ".site-header"
+        );
+
+        if (!header) {
+            throw new Error(
+                "Central header failed to render."
+            );
+        }
+
+        return header;
     })().catch(error => {
         initializationPromise = null;
+
+        console.error(
+            "[josjis Liquidity] Header initialization failed:",
+            error
+        );
+
         throw error;
     });
 
