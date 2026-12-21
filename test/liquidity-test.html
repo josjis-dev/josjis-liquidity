@@ -39,8 +39,8 @@
         }
 
         h1 {
-            margin-bottom: 8px;
             font-size: 25px;
+            margin-bottom: 8px;
         }
 
         h2 {
@@ -210,8 +210,8 @@
         <h1>josjis Liquidity Diagnostics</h1>
 
         <p>
-            Diagnostic tool for liquidity configuration,
-            wallet integration and Reown modal troubleshooting.
+            Diagnostic tool for configuration, wallet integration
+            and Reown modal troubleshooting.
         </p>
 
         <div class="notice">
@@ -224,18 +224,23 @@
 
             <div class="actions">
                 <button id="run-tests">Run All Tests</button>
+
                 <button id="connect-wallet" class="secondary">
                     Test Connect Wallet
                 </button>
+
                 <button id="network-button" class="secondary">
                     Test Network Selection
                 </button>
+
                 <button id="refresh-button" class="secondary">
                     Refresh Wallet Status
                 </button>
+
                 <button id="copy-results" class="secondary">
                     Copy Test Results
                 </button>
+
                 <button id="clear-errors" class="secondary">
                     Clear Captured Errors
                 </button>
@@ -299,6 +304,8 @@
     </div>
 
     <script type="module">
+        const DIAGNOSTIC_VERSION = "1.2.0";
+
         const CONFIG_URL =
             "https://josjis.dev/config/config-loader.js";
 
@@ -342,7 +349,8 @@
             headerLoaded: false,
             footerLoaded: false,
             modalAttempts: [],
-            appKitSnapshot: null
+            appKitSnapshot: null,
+            running: false
         };
 
         const $ = (id) => document.getElementById(id);
@@ -363,6 +371,71 @@
             }
         }
 
+        function maskAddress(address) {
+            if (
+                typeof address !== "string" ||
+                !address.startsWith("0x") ||
+                address.length < 12
+            ) {
+                return null;
+            }
+
+            return address.slice(0, 6) + "..." + address.slice(-4);
+        }
+
+        function getWalletSnapshot() {
+            try {
+                return state.core?.Wallet?.getSessionSnapshot?.() ?? null;
+            } catch (error) {
+                captureError("wallet-snapshot", error);
+                return null;
+            }
+        }
+
+        function getModalState() {
+            try {
+                const wallet = state.core?.Wallet;
+                const modal = wallet?.modal;
+
+                if (typeof modal?.getState !== "function") {
+                    return null;
+                }
+
+                const value = modal.getState();
+
+                return {
+                    open: value?.open ?? null,
+                    loading: value?.loading ?? null,
+                    selectedNetworkId:
+                        value?.selectedNetworkId ?? null
+                };
+            } catch (error) {
+                return {
+                    inspectionError: safeString(error)
+                };
+            }
+        }
+
+        function getSnapshotSummary(snapshot) {
+            if (!snapshot) {
+                return null;
+            }
+
+            return {
+                connected: Boolean(snapshot.connected),
+                address: maskAddress(snapshot.address),
+                chainId: snapshot.chainId ?? null,
+                correctNetwork: snapshot.correctNetwork ?? null,
+                ready: snapshot.ready ?? null,
+                initialized:
+                    snapshot.state?.initialized ?? null,
+                open: snapshot.state?.open ?? null,
+                loading: snapshot.state?.loading ?? null,
+                selectedNetworkId:
+                    snapshot.state?.selectedNetworkId ?? null
+            };
+        }
+
         function captureError(type, message, details = {}) {
             const item = {
                 type,
@@ -372,6 +445,7 @@
             };
 
             state.errors.push(item);
+
             renderErrors();
             updateJsonReport();
 
@@ -379,11 +453,15 @@
         }
 
         window.addEventListener("error", (event) => {
-            captureError("window.error", event.message || "Unknown error", {
-                filename: event.filename || null,
-                line: event.lineno || null,
-                column: event.colno || null
-            });
+            captureError(
+                "window.error",
+                event.message || "Unknown error",
+                {
+                    filename: event.filename || null,
+                    line: event.lineno || null,
+                    column: event.colno || null
+                }
+            );
         });
 
         window.addEventListener("unhandledrejection", (event) => {
@@ -447,13 +525,15 @@
 
                 const detail = document.createElement("div");
                 detail.className = "test-detail";
-                detail.textContent = item.detail || "No additional details.";
+                detail.textContent =
+                    item.detail || "No additional details.";
 
                 info.append(name, detail);
 
                 const badge = document.createElement("span");
                 badge.className =
                     "status " + item.status.toLowerCase();
+
                 badge.textContent = item.status;
 
                 row.append(info, badge);
@@ -499,66 +579,44 @@
             });
         }
 
-        function maskAddress(address) {
-            if (
-                typeof address !== "string" ||
-                !address.startsWith("0x") ||
-                address.length < 12
-            ) {
-                return null;
-            }
-
-            return address.slice(0, 6) + "..." + address.slice(-4);
-        }
-
         function createReport() {
             const passed = state.results.filter(
-                (item) => item.status === "PASS"
+                item => item.status === "PASS"
             ).length;
 
             const failed = state.results.filter(
-                (item) => item.status === "FAIL"
+                item => item.status === "FAIL"
             ).length;
 
             const warnings = state.results.filter(
-                (item) => item.status === "WARNING"
+                item => item.status === "WARNING"
             ).length;
 
             return {
                 application: "josjis-liquidity",
-                diagnosticVersion: "1.1.0",
+                diagnosticVersion: DIAGNOSTIC_VERSION,
                 startedAt: state.startedAt,
                 completedAt: state.completedAt,
                 pageUrl: location.href,
-                userAgent: navigator.userAgent,
                 origin: location.origin,
+                userAgent: navigator.userAgent,
+
                 summary: {
                     passed,
                     failed,
                     warnings,
                     capturedErrors: state.errors.length
                 },
-                wallet: {
-                    connected: Boolean(
-                        state.walletSnapshot?.connected
-                    ),
-                    address: maskAddress(
-                        state.walletSnapshot?.address
-                    ),
-                    chainId:
-                        state.walletSnapshot?.chainId ?? null,
-                    correctNetwork:
-                        state.walletSnapshot?.correctNetwork ?? null,
-                    ready:
-                        state.walletSnapshot?.ready ?? null,
-                    initialized:
-                        state.walletSnapshot?.state?.initialized ?? null
-                },
+
+                wallet: getSnapshotSummary(state.walletSnapshot),
+
                 appKit: state.appKitSnapshot,
+
                 sharedComponents: {
                     headerLoaded: state.headerLoaded,
                     footerLoaded: state.footerLoaded
                 },
+
                 modalAttempts: state.modalAttempts,
                 errors: state.errors,
                 results: state.results
@@ -566,8 +624,100 @@
         }
 
         function updateJsonReport() {
-            $("json-results").textContent =
-                JSON.stringify(createReport(), null, 2);
+            const element = $("json-results");
+
+            if (element) {
+                element.textContent =
+                    JSON.stringify(createReport(), null, 2);
+            }
+        }
+
+        function updateWalletStatus() {
+            const snapshot = state.walletSnapshot;
+
+            if (!snapshot) {
+                $("wallet-status").textContent =
+                    "Wallet session is not available.";
+                return;
+            }
+
+            $("wallet-status").textContent = [
+                `Connection: ${snapshot.connected ? "Connected" : "Not connected"}`,
+                `Address: ${maskAddress(snapshot.address) || "Not available"}`,
+                `Chain ID: ${snapshot.chainId ?? "Unknown"}`,
+                `Correct Network: ${snapshot.correctNetwork ?? "Unknown"}`,
+                `Ready: ${snapshot.ready ?? "Unknown"}`,
+                `Initialized: ${snapshot.state?.initialized ?? "Unknown"}`,
+                `Modal Open: ${snapshot.state?.open ?? "Unknown"}`,
+                `Modal Loading: ${snapshot.state?.loading ?? "Unknown"}`
+            ].join("\n");
+        }
+
+        function inspectAppKit() {
+            try {
+                const wallet = state.core?.Wallet;
+
+                if (!wallet) {
+                    state.appKitSnapshot = {
+                        available: false,
+                        reason: "Wallet namespace unavailable."
+                    };
+
+                    $("appkit-state").textContent =
+                        JSON.stringify(state.appKitSnapshot, null, 2);
+
+                    updateJsonReport();
+                    return;
+                }
+
+                const snapshot = wallet.getSessionSnapshot();
+
+                state.walletSnapshot = snapshot;
+
+                state.appKitSnapshot = {
+                    available: true,
+                    origin: location.origin,
+
+                    walletMethods: {
+                        getSessionSnapshot:
+                            typeof wallet.getSessionSnapshot === "function",
+                        subscribeSession:
+                            typeof wallet.subscribeSession === "function",
+                        openConnectModal:
+                            typeof wallet.openConnectModal === "function",
+                        openNetworkModal:
+                            typeof wallet.openNetworkModal === "function"
+                    },
+
+                    wallet: getSnapshotSummary(snapshot),
+
+                    modalState: getModalState()
+                        || "Not exposed by Wallet Core."
+                };
+
+                $("appkit-state").textContent =
+                    JSON.stringify(state.appKitSnapshot, null, 2);
+
+                updateWalletStatus();
+                updateJsonReport();
+
+            } catch (error) {
+                captureError("appkit-inspection", error);
+            }
+        }
+
+        function checkValue(name, actual, expected) {
+            const passed =
+                String(actual).toLowerCase() ===
+                String(expected).toLowerCase();
+
+            addResult(
+                name,
+                passed ? "PASS" : "FAIL",
+                passed
+                    ? "Configuration matches the expected value."
+                    : `Expected ${expected}; received ${actual ?? "undefined"}.`
+            );
         }
 
         function getNestedValue(object, path) {
@@ -589,20 +739,6 @@
             return undefined;
         }
 
-        function checkValue(name, actual, expected) {
-            const passed =
-                String(actual).toLowerCase() ===
-                String(expected).toLowerCase();
-
-            addResult(
-                name,
-                passed ? "PASS" : "FAIL",
-                passed
-                    ? "Configuration matches the expected value."
-                    : `Expected ${expected}; received ${actual ?? "undefined"}.`
-            );
-        }
-
         async function testConfigLoader() {
             try {
                 const module = await import(CONFIG_URL);
@@ -611,7 +747,9 @@
                     typeof module.loadConfig !== "function" ||
                     typeof module.getConfig !== "function"
                 ) {
-                    throw new Error("Required config loader exports are missing.");
+                    throw new Error(
+                        "Required config loader exports are missing."
+                    );
                 }
 
                 if (module.configReady) {
@@ -623,11 +761,23 @@
                 state.config = module.getConfig();
 
                 if (!state.config) {
-                    throw new Error("Configuration object is empty.");
+                    throw new Error(
+                        "Configuration object is empty."
+                    );
                 }
 
-                addResult("Config Loader", "PASS", "Central configuration loaded.");
-                addResult("Central Configuration", "PASS", "Configuration is available.");
+                addResult(
+                    "Config Loader",
+                    "PASS",
+                    "Central configuration loaded."
+                );
+
+                addResult(
+                    "Central Configuration",
+                    "PASS",
+                    "Configuration is available."
+                );
+
             } catch (error) {
                 addResult("Config Loader", "FAIL", error.message);
                 captureError("config-loader", error);
@@ -636,19 +786,29 @@
 
         function testNetworkConfiguration() {
             if (!state.config) {
-                addResult("Network Configuration", "WARNING", "Config unavailable.");
+                addResult(
+                    "Network Configuration",
+                    "WARNING",
+                    "Config unavailable."
+                );
                 return;
             }
 
             checkValue(
                 "Network Chain ID",
-                findValue(state.config, ["network.chainId", "network.chain_id", "chainId"]),
+                findValue(
+                    state.config,
+                    ["network.chainId", "network.chain_id", "chainId"]
+                ),
                 EXPECTED.chainId
             );
 
             checkValue(
                 "Liquidity Chain ID",
-                findValue(state.config, ["liquidity.chainId", "liquidity.chain_id"]),
+                findValue(
+                    state.config,
+                    ["liquidity.chainId", "liquidity.chain_id"]
+                ),
                 EXPECTED.chainId
             );
         }
@@ -657,25 +817,62 @@
             const liquidity = state.config?.liquidity;
 
             if (!liquidity) {
-                addResult("Pool Configuration", "FAIL", "Liquidity configuration is missing.");
+                addResult(
+                    "Pool Configuration",
+                    "FAIL",
+                    "Liquidity configuration is missing."
+                );
                 return;
             }
 
-            checkValue("Pool Manager", liquidity.poolManager, EXPECTED.poolManager);
-            checkValue("Reserves Lens", liquidity.reservesLens, EXPECTED.reservesLens);
-            checkValue("Expected Pool ID", liquidity.expectedPoolId, EXPECTED.poolId);
+            checkValue(
+                "Pool Manager",
+                liquidity.poolManager,
+                EXPECTED.poolManager
+            );
+
+            checkValue(
+                "Reserves Lens",
+                liquidity.reservesLens,
+                EXPECTED.reservesLens
+            );
+
+            checkValue(
+                "Expected Pool ID",
+                liquidity.expectedPoolId,
+                EXPECTED.poolId
+            );
 
             const poolKey = liquidity.poolKey;
 
             if (!poolKey) {
-                addResult("Pool Key", "FAIL", "Pool key is missing.");
+                addResult(
+                    "Pool Key",
+                    "FAIL",
+                    "Pool key is missing."
+                );
                 return;
             }
 
-            checkValue("Pool Currency 0 (JJS)", poolKey.currency0?.toLowerCase(), EXPECTED.jjsAddress);
-            checkValue("Pool Currency 1 (USDT0)", poolKey.currency1?.toLowerCase(), EXPECTED.usdt0Address);
+            checkValue(
+                "Pool Currency 0 (JJS)",
+                poolKey.currency0?.toLowerCase(),
+                EXPECTED.jjsAddress
+            );
+
+            checkValue(
+                "Pool Currency 1 (USDT0)",
+                poolKey.currency1?.toLowerCase(),
+                EXPECTED.usdt0Address
+            );
+
             checkValue("Pool Fee", poolKey.fee, EXPECTED.fee);
-            checkValue("Pool Tick Spacing", poolKey.tickSpacing, EXPECTED.tickSpacing);
+
+            checkValue(
+                "Pool Tick Spacing",
+                poolKey.tickSpacing,
+                EXPECTED.tickSpacing
+            );
 
             checkValue(
                 "Pool Hooks",
@@ -689,10 +886,16 @@
                 state.core = await import(CORE_URL);
 
                 if (!state.core.Wallet) {
-                    throw new Error("Core.Wallet namespace is missing.");
+                    throw new Error(
+                        "Core.Wallet namespace is missing."
+                    );
                 }
 
-                addResult("Core Module", "PASS", "Core imported successfully.");
+                addResult(
+                    "Core Module",
+                    "PASS",
+                    "Core imported successfully."
+                );
 
                 const methods = [
                     "getSessionSnapshot",
@@ -701,108 +904,23 @@
                     "openNetworkModal"
                 ];
 
-                methods.forEach((method) => {
+                methods.forEach(method => {
                     const available =
                         typeof state.core.Wallet[method] === "function";
 
                     addResult(
                         `Wallet.${method}`,
                         available ? "PASS" : "FAIL",
-                        available ? "Method available." : "Method missing."
+                        available
+                            ? "Method available."
+                            : "Method missing."
                     );
                 });
+
             } catch (error) {
                 addResult("Core Module", "FAIL", error.message);
                 captureError("core-import", error);
             }
-        }
-
-        function inspectAppKit() {
-            try {
-                const wallet = state.core?.Wallet;
-
-                if (!wallet) {
-                    state.appKitSnapshot = {
-                        available: false,
-                        reason: "Wallet namespace unavailable."
-                    };
-
-                    $("appkit-state").textContent =
-                        JSON.stringify(state.appKitSnapshot, null, 2);
-
-                    return;
-                }
-
-                const snapshot = wallet.getSessionSnapshot();
-
-                state.walletSnapshot = snapshot;
-
-                const modal = wallet.modal || null;
-                const modalState =
-                    modal && typeof modal.getState === "function"
-                        ? modal.getState()
-                        : null;
-
-                state.appKitSnapshot = {
-                    available: true,
-                    origin: location.origin,
-                    walletMethods: {
-                        getSessionSnapshot:
-                            typeof wallet.getSessionSnapshot === "function",
-                        subscribeSession:
-                            typeof wallet.subscribeSession === "function",
-                        openConnectModal:
-                            typeof wallet.openConnectModal === "function",
-                        openNetworkModal:
-                            typeof wallet.openNetworkModal === "function"
-                    },
-                    wallet: {
-                        connected: Boolean(snapshot?.connected),
-                        address: maskAddress(snapshot?.address),
-                        chainId: snapshot?.chainId ?? null,
-                        correctNetwork: snapshot?.correctNetwork ?? null,
-                        ready: snapshot?.ready ?? null,
-                        initialized:
-                            snapshot?.state?.initialized ?? null,
-                        open: snapshot?.state?.open ?? null,
-                        loading: snapshot?.state?.loading ?? null,
-                        selectedNetworkId:
-                            snapshot?.state?.selectedNetworkId ?? null
-                    },
-                    modalState: modalState
-                        ? {
-                            open: modalState.open ?? null,
-                            loading: modalState.loading ?? null
-                        }
-                        : "Not exposed by Wallet Core."
-                };
-
-                $("appkit-state").textContent =
-                    JSON.stringify(state.appKitSnapshot, null, 2);
-
-                updateWalletStatus();
-            } catch (error) {
-                captureError("appkit-inspection", error);
-            }
-        }
-
-        function updateWalletStatus() {
-            const snapshot = state.walletSnapshot;
-
-            if (!snapshot) {
-                $("wallet-status").textContent =
-                    "Wallet session is not available.";
-                return;
-            }
-
-            $("wallet-status").textContent = [
-                `Connection: ${snapshot.connected ? "Connected" : "Not connected"}`,
-                `Address: ${maskAddress(snapshot.address) || "Not available"}`,
-                `Chain ID: ${snapshot.chainId ?? "Unknown"}`,
-                `Correct Network: ${snapshot.correctNetwork ?? "Unknown"}`,
-                `Ready: ${snapshot.ready ?? "Unknown"}`,
-                `Initialized: ${snapshot.state?.initialized ?? "Unknown"}`
-            ].join("\n");
         }
 
         function subscribeWallet() {
@@ -814,7 +932,7 @@
 
             try {
                 state.walletSubscription = wallet.subscribeSession(
-                    (snapshot) => {
+                    snapshot => {
                         state.walletSnapshot = snapshot;
                         inspectAppKit();
                         updateJsonReport();
@@ -827,6 +945,7 @@
                     "PASS",
                     "Wallet session listener registered."
                 );
+
             } catch (error) {
                 addResult(
                     "Wallet Session Subscription",
@@ -849,9 +968,17 @@
                 }
 
                 const html = await response.text();
-                const page = new DOMParser().parseFromString(html, "text/html");
 
-                addResult("Production Page HTTP", "PASS", "Production page reachable.");
+                const page = new DOMParser().parseFromString(
+                    html,
+                    "text/html"
+                );
+
+                addResult(
+                    "Production Page HTTP",
+                    "PASS",
+                    "Production page reachable."
+                );
 
                 const selectors = [
                     "#site-header",
@@ -871,23 +998,33 @@
                     "#remove-liquidity"
                 ];
 
-                selectors.forEach((selector) => {
-                    const exists = Boolean(page.querySelector(selector));
+                selectors.forEach(selector => {
+                    const exists = Boolean(
+                        page.querySelector(selector)
+                    );
 
                     addResult(
                         `Production DOM ${selector}`,
                         exists ? "PASS" : "FAIL",
-                        exists ? "Element exists." : "Element is missing."
+                        exists
+                            ? "Element exists."
+                            : "Element is missing."
                     );
                 });
+
             } catch (error) {
-                addResult("Production Page", "FAIL", error.message);
+                addResult(
+                    "Production Page",
+                    "FAIL",
+                    error.message
+                );
+
                 captureError("production-page", error);
             }
         }
 
         function waitForElement(selector, timeout = 15000) {
-            return new Promise((resolve) => {
+            return new Promise(resolve => {
                 const existing = document.querySelector(selector);
 
                 if (existing) {
@@ -896,7 +1033,8 @@
                 }
 
                 const observer = new MutationObserver(() => {
-                    const element = document.querySelector(selector);
+                    const element =
+                        document.querySelector(selector);
 
                     if (element) {
                         observer.disconnect();
@@ -935,19 +1073,25 @@
                 addResult(
                     "Shared Header",
                     header ? "PASS" : "FAIL",
-                    header ? "Header rendered." : "Header did not render."
+                    header
+                        ? "Header rendered."
+                        : "Header did not render."
                 );
 
                 addResult(
                     "Shared Footer",
                     footer ? "PASS" : "FAIL",
-                    footer ? "Footer rendered." : "Footer did not render."
+                    footer
+                        ? "Footer rendered."
+                        : "Footer did not render."
                 );
 
                 if (header) {
                     addResult(
                         "Header Layout",
-                        header.querySelector(".site-header") ? "PASS" : "WARNING",
+                        header.querySelector(".site-header")
+                            ? "PASS"
+                            : "WARNING",
                         "Checked central header layout."
                     );
                 }
@@ -955,26 +1099,71 @@
                 if (footer) {
                     addResult(
                         "Footer Layout",
-                        footer.querySelector(".site-footer") ? "PASS" : "WARNING",
+                        footer.querySelector(".site-footer")
+                            ? "PASS"
+                            : "WARNING",
                         "Checked central footer layout."
                     );
                 }
+
             } catch (error) {
-                addResult("Shared Components", "FAIL", error.message);
+                addResult(
+                    "Shared Components",
+                    "FAIL",
+                    error.message
+                );
+
                 captureError("shared-components", error);
             }
         }
 
+        function delay(milliseconds) {
+            return new Promise(resolve => {
+                setTimeout(resolve, milliseconds);
+            });
+        }
+
+        async function observeModal(attempt) {
+            const observations = [0, 500, 1500, 3000];
+
+            for (const milliseconds of observations) {
+                if (milliseconds > 0) {
+                    await delay(milliseconds - (attempt.lastObservationAt || 0));
+                }
+
+                const snapshot = getWalletSnapshot();
+
+                attempt.observations.push({
+                    elapsedMilliseconds: milliseconds,
+                    timestamp: new Date().toISOString(),
+                    wallet: getSnapshotSummary(snapshot),
+                    modalState: getModalState()
+                });
+
+                attempt.lastObservationAt = milliseconds;
+
+                updateJsonReport();
+            }
+        }
+
         async function runAllTests() {
+            if (state.running) {
+                return;
+            }
+
+            state.running = true;
+
             $("run-tests").disabled = true;
 
             state.results = [];
+            state.modalAttempts = [];
             state.startedAt = new Date().toISOString();
             state.completedAt = null;
 
             renderResults();
 
             await testConfigLoader();
+
             testNetworkConfiguration();
             testPoolConfiguration();
 
@@ -986,21 +1175,22 @@
             await testProductionPage();
             await testSharedComponents();
 
+            inspectAppKit();
+
             state.completedAt = new Date().toISOString();
 
-            inspectAppKit();
             renderResults();
 
+            state.running = false;
             $("run-tests").disabled = false;
         }
 
         async function testModal(type) {
             const wallet = state.core?.Wallet;
 
-            const method =
-                type === "connect"
-                    ? "openConnectModal"
-                    : "openNetworkModal";
+            const method = type === "connect"
+                ? "openConnectModal"
+                : "openNetworkModal";
 
             if (typeof wallet?.[method] !== "function") {
                 addResult(
@@ -1017,29 +1207,66 @@
                 startedAt: new Date().toISOString(),
                 origin: location.origin,
                 result: "pending",
+                invocation: "not-started",
                 error: null,
-                before: wallet.getSessionSnapshot?.() ?? null,
-                after: null
+                before: getSnapshotSummary(getWalletSnapshot()),
+                observations: []
             };
 
             state.modalAttempts.push(attempt);
             updateJsonReport();
 
+            let modalPromise;
+
             try {
-                const modalPromise = wallet[method]();
+                modalPromise = wallet[method]();
 
-                attempt.result = "call-resolved";
-                attempt.resolvedAt = new Date().toISOString();
+                attempt.invocation = "completed";
+                attempt.invokedAt = new Date().toISOString();
 
-                await modalPromise;
+                updateJsonReport();
 
-                addResult(
-                    `${type} Modal`,
-                    "PASS",
-                    "Wallet modal method completed without a rejected promise. Check the visible modal for its actual status."
+                await observeModal(attempt);
+
+                if (
+                    modalPromise &&
+                    typeof modalPromise.then === "function"
+                ) {
+                    await modalPromise;
+                    attempt.result = "promise-resolved";
+                } else {
+                    attempt.result = "no-promise-returned";
+                }
+
+                const latest = attempt.observations.at(-1);
+
+                const modalOpened = attempt.observations.some(
+                    observation =>
+                        observation.wallet?.open === true ||
+                        observation.modalState?.open === true
                 );
+
+                if (modalOpened) {
+                    addResult(
+                        `${type} Modal`,
+                        "PASS",
+                        "Modal open state was observed."
+                    );
+                } else {
+                    addResult(
+                        `${type} Modal`,
+                        "WARNING",
+                        "The method was invoked, but an open modal state was not observable. Check the screen for the actual Reown message."
+                    );
+                }
+
+                attempt.finalWallet = latest?.wallet ?? null;
+                attempt.finalModalState =
+                    latest?.modalState ?? null;
+
             } catch (error) {
                 attempt.result = "rejected";
+
                 attempt.error = {
                     name: error?.name ?? "Error",
                     message: error?.message ?? safeString(error),
@@ -1054,8 +1281,8 @@
                 );
 
                 captureError(`${type}-modal`, error);
+
             } finally {
-                attempt.after = wallet.getSessionSnapshot?.() ?? null;
                 attempt.completedAt = new Date().toISOString();
 
                 inspectAppKit();
@@ -1074,13 +1301,23 @@
         }
 
         async function copyResults() {
-            const report = JSON.stringify(createReport(), null, 2);
+            updateJsonReport();
+
+            const report = JSON.stringify(
+                createReport(),
+                null,
+                2
+            );
 
             try {
                 await navigator.clipboard.writeText(report);
+
                 $("copy-results").textContent = "Copied!";
+
             } catch {
-                const textarea = document.createElement("textarea");
+                const textarea =
+                    document.createElement("textarea");
+
                 textarea.value = report;
                 textarea.style.position = "fixed";
                 textarea.style.opacity = "0";
@@ -1089,6 +1326,7 @@
                 textarea.select();
 
                 const copied = document.execCommand("copy");
+
                 textarea.remove();
 
                 $("copy-results").textContent =
@@ -1096,17 +1334,22 @@
             }
 
             setTimeout(() => {
-                $("copy-results").textContent = "Copy Test Results";
+                $("copy-results").textContent =
+                    "Copy Test Results";
             }, 2000);
         }
 
         function clearErrors() {
             state.errors = [];
+
             renderErrors();
             updateJsonReport();
         }
 
-        $("run-tests").addEventListener("click", runAllTests);
+        $("run-tests").addEventListener(
+            "click",
+            runAllTests
+        );
 
         $("connect-wallet").addEventListener(
             "click",
