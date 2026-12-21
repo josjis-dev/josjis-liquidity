@@ -1,0 +1,39 @@
+name: Update Repository Tree
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-tree:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Tree
+        run: sudo apt-get update && sudo apt-get install -y tree
+
+      - name: Generate Repository Tree
+        run: |
+          tree -a -I '.git|tree.txt' > tree.txt
+
+      - name: Commit Tree
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add tree.txt
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update repository tree"
+            git push
+          else
+            echo "Repository tree is already up to date."
+          fi
