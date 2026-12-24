@@ -1,4 +1,5 @@
-josjis Liquidity Center
+
+# josjis Liquidity Center
 
 Official josjis Liquidity Center for the Polygon network.
 
@@ -10,7 +11,7 @@ The josjis Liquidity Center is a web application for accessing and monitoring li
 
 ---
 
-1. Overview
+## 1. Overview
 
 The josjis Liquidity Center provides a centralized interface for the josjis liquidity ecosystem.
 
@@ -18,54 +19,62 @@ It integrates with the official josjis Web3 infrastructure instead of maintainin
 
 The application is built with HTML, CSS, and JavaScript ES modules and is deployed through GitHub Pages.
 
-2. Features
+## 2. Features
 
-Available Integration
+### Available Integration
 
 - Liquidity Center dashboard interface.
 - Polygon Mainnet configuration.
 - Wallet integration through josjis Web3 Core.
 - Centralized application configuration.
 - Liquidity pool configuration validation.
+- On-chain pool reserve and TVL reading through the configured Reserve Lens.
 - Pool search and filtering interface.
-- Wallet liquidity position interface.
+- Wallet connection and network status.
 - Shared josjis header and footer.
 - Responsive desktop and mobile layout.
 - Dedicated liquidity diagnostic page.
 
-Development Status
+### Development Status
+
+The current implementation supports reading reserve information for the configured liquidity pool when the on-chain request succeeds.
 
 The following functionality is not yet fully implemented:
 
-- Live pool discovery and indexing.
-- Live TVL, reserves, and trading volume.
+- Multi-pool discovery and indexing.
+- Trading volume indexing.
+- Active liquidity provider indexing.
 - Wallet liquidity position indexing.
 - Add Liquidity transactions.
 - Remove Liquidity transactions.
 
-The interface does not imply that these features are operational. Transaction functionality must be implemented and verified before being enabled.
+The dashboard must not present unavailable data as verified statistics. A configured pool does not automatically mean that its on-chain activity or liquidity position data has been verified.
 
-3. Network
+Transaction functionality must be implemented and tested before being enabled.
 
-Property| Value
-Network| Polygon Mainnet
-Chain ID| 137
-Chain Hex| "0x89"
-Native Currency| POL
-Explorer| https://polygonscan.com/
+## 3. Network
+
+| Property | Value |
+|---|---|
+| Network | Polygon Mainnet |
+| Chain ID | 137 |
+| Chain Hex | `0x89` |
+| Native Currency | POL |
+| Explorer | https://polygonscan.com/ |
 
 The application is configured for Polygon Mainnet.
 
-4. Liquidity Pool Configuration
+## 4. Liquidity Pool Configuration
 
 The application is designed around the following liquidity pool configuration:
 
-Property| Configuration
-Token Pair| JJS / USDT0
-Protocol| Uniswap V4
-Fee| 0.25%
-Tick Spacing| 25
-Network| Polygon Mainnet
+| Property | Configuration |
+|---|---|
+| Token Pair | JJS / USDT0 |
+| Protocol | Uniswap V4 |
+| Fee | 0.25% |
+| Tick Spacing | 25 |
+| Network | Polygon Mainnet |
 
 The following parameters are managed through the central josjis configuration:
 
@@ -77,35 +86,39 @@ The following parameters are managed through the central josjis configuration:
 - Tick spacing.
 - Hooks address.
 
-The application must validate these parameters before using them.
+The application validates these parameters before using them.
 
-The central configuration is the source of truth. Contract addresses and pool parameters should not be duplicated in application files.
+The central configuration is the source of truth. Contract addresses and pool parameters must not be duplicated in application files.
 
-5. Architecture
+## 5. Architecture
 
 The application integrates with the centralized josjis infrastructure.
 
-Component| Source
-Configuration Loader| "https://josjis.dev/config/config-loader.js"
-Central Configuration| "https://josjis.dev/config/app-config.json"
-Registry Module| "https://josjis.dev/assets/js/core/public/registry.js"
-Wallet Module| "https://josjis.dev/assets/js/core/public/wallet.js"
-Shared Header| "https://josjis.dev/assets/js/header.js"
-Shared Footer| "https://josjis.dev/assets/js/footer.js"
-Shared Layout Styles| "https://josjis.dev/assets/css/shared-layout.css"
+| Component | Source |
+|---|---|
+| Configuration Loader | https://josjis.dev/config/config-loader.js |
+| Central Configuration | https://josjis.dev/config/app-config.json |
+| Registry Module | https://josjis.dev/assets/js/core/public/registry.js |
+| RPC Module | https://josjis.dev/assets/js/core/public/rpc.js |
+| Wallet Module | https://josjis.dev/assets/js/core/public/wallet.js |
+| Shared Header | https://josjis.dev/assets/js/header.js |
+| Shared Footer | https://josjis.dev/assets/js/footer.js |
+| Shared Layout Styles | https://josjis.dev/assets/css/shared-layout.css |
 
-Integration Principles
+### Integration Principles
 
 - Use the central configuration as the source of truth.
 - Import only the required Web3 Core public modules.
 - Use the shared wallet infrastructure.
+- Use the centralized RPC infrastructure.
 - Reuse the central header and footer.
 - Avoid duplicating RPC configuration.
 - Avoid hardcoding contract addresses and pool parameters.
 - Do not silently replace missing or invalid configuration with fallback addresses.
 
-6. Repository Structure
+## 6. Repository Structure
 
+```text
 josjis-liquidity/
 ├── .github/
 │   └── workflows/
@@ -115,7 +128,7 @@ josjis-liquidity/
 │   │   ├── liquidity.css
 │   │   └── shared-layout.css
 │   └── js/
-│       ├── app.js
+│       ├── liquidity.js
 │       └── components.js
 ├── test/
 │   └── liquidity-test.html
@@ -123,33 +136,55 @@ josjis-liquidity/
 ├── README.md
 ├── index.html
 └── tree.txt
+```
 
-Main Files
+### Main Files
 
-File| Responsibility
-"index.html"| Main application interface
-"assets/js/app.js"| Application initialization and Web3 integration
-"assets/js/components.js"| Shared layout and notification integration
-"assets/css/liquidity.css"| Liquidity application styling
-"assets/css/shared-layout.css"| Shared header and footer styling
-"test/liquidity-test.html"| Integration and diagnostic testing
-"CNAME"| Custom domain configuration
-"tree.txt"| Repository structure
-".github/workflows/update-tree.yml"| Repository tree maintenance
-"README.md"| Project documentation
+| File | Responsibility |
+|---|---|
+| `index.html` | Main application interface |
+| `assets/js/liquidity.js` | Liquidity application initialization, pool validation, reserve reading, statistics, and wallet integration |
+| `assets/js/components.js` | Shared layout and notification integration |
+| `assets/css/liquidity.css` | Liquidity application styling |
+| `assets/css/shared-layout.css` | Shared header and footer styling |
+| `test/liquidity-test.html` | Integration and diagnostic testing |
+| `CNAME` | Custom domain configuration |
+| `tree.txt` | Repository structure |
+| `.github/workflows/update-tree.yml` | Repository tree maintenance |
+| `README.md` | Project documentation |
 
-The central header and footer are loaded through "components.js". This repository does not require a separate local "header.js" or "footer.js".
+The central header and footer are loaded through `components.js`.
 
-7. Liquidity Functionality
+This repository does not require a separate local `header.js` or `footer.js`.
+
+## 7. Liquidity Functionality
 
 The application is designed to support:
 
-- Pool discovery and identification.
-- Pool configuration validation.
-- Liquidity information monitoring.
+- Pool identification and configuration validation.
+- On-chain reserve monitoring.
+- TVL calculation for the configured pool.
+- Wallet connection and network status.
+- Liquidity pool information display.
 - Wallet liquidity position monitoring.
 - Adding liquidity.
 - Removing liquidity.
+
+### Current Data Availability
+
+| Data | Status |
+|---|---|
+| Configured Pool | Available |
+| On-chain Reserves | Read through Reserve Lens |
+| Pool TVL | Calculated when reserve data is available |
+| Configured Pool Count | One configured pool |
+| Trading Volume | Not indexed |
+| Active Providers | Not indexed |
+| Wallet Positions | Not indexed |
+| Add Liquidity | Not implemented |
+| Remove Liquidity | Not implemented |
+
+TVL is calculated from the configured pool's reserve amounts and on-chain pool price. It represents the configured pool only and must not be interpreted as the total TVL of multiple pools.
 
 Transaction-related functionality must only be enabled after the following have been implemented and verified:
 
@@ -163,7 +198,7 @@ Transaction-related functionality must only be enabled after the following have 
 
 An interface button alone does not establish that a transaction is operational.
 
-8. Diagnostic Testing
+## 8. Diagnostic Testing
 
 The project includes a dedicated diagnostic page:
 
@@ -181,7 +216,7 @@ The diagnostic page checks:
 - Shared header integration.
 - Shared footer integration.
 
-Running Diagnostics
+### Running Diagnostics
 
 1. Open the diagnostic URL.
 2. Press Run All Tests.
@@ -194,7 +229,7 @@ The diagnostic page does not execute liquidity transactions.
 
 A successful diagnostic report confirms the tested integration checks only. It does not guarantee that adding or removing liquidity is operational.
 
-9. Security Principles
+## 9. Security Principles
 
 The project follows these principles:
 
@@ -208,9 +243,9 @@ The project follows these principles:
 - Do not fabricate TVL, trading volume, pool counts, or provider statistics.
 - Never silently substitute invalid contract addresses.
 
-10. Development and Deployment
+## 10. Development and Deployment
 
-Technology Stack
+### Technology Stack
 
 - HTML5
 - CSS3
@@ -219,19 +254,19 @@ Technology Stack
 - Reown AppKit through centralized wallet integration
 - GitHub Pages
 
-Production Domain
+### Production Domain
 
 https://liquidity.josjis.dev/
 
 The current frontend architecture does not require a separate application backend.
 
-Configuration Changes
+### Configuration Changes
 
 Changes to network settings, contract addresses, and liquidity pool parameters should be made in the central josjis configuration.
 
 Do not duplicate these values inside application files unless a specific implementation requires a validated local representation.
 
-11. Risk Disclosure
+## 11. Risk Disclosure
 
 Providing liquidity involves risks, including:
 
@@ -245,17 +280,17 @@ Providing liquidity involves risks, including:
 
 Always verify pool information, token addresses, and transaction details before interacting with smart contracts.
 
-12. Official Links
+## 12. Official Links
 
-- "josjis Website" (https://josjis.dev/)
-- "Liquidity Center" (https://liquidity.josjis.dev/)
-- "Polygon Explorer" (https://polygonscan.com/)
-- "X" (https://x.com/JosJisToken)
-- "Telegram" (https://t.me/josjis_token)
-- "TikTok" (https://www.tiktok.com/@JosJisToken)
+- [josjis Website](https://josjis.dev/)
+- [Liquidity Center](https://liquidity.josjis.dev/)
+- [Polygon Explorer](https://polygonscan.com/)
+- [X](https://x.com/JosJisToken)
+- [Telegram](https://t.me/josjis_token)
+- [TikTok](https://www.tiktok.com/@JosJisToken)
 
 ---
 
-josjis
+**josjis**
 
 One token. One community. Many possibilities.
