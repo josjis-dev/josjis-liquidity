@@ -1,3 +1,4 @@
+
 const COMPONENTS = Object.freeze({
     headerUrl: "https://josjis.dev/assets/js/header.js",
     footerUrl: "https://josjis.dev/assets/js/footer.js"
@@ -54,8 +55,10 @@ function getNotificationContainer() {
 
     if (!container) {
         container = document.createElement("div");
+
         container.id = "app-notifications";
         container.className = "notification-container";
+
         container.setAttribute("aria-live", "polite");
         container.setAttribute("aria-atomic", "false");
 
@@ -97,13 +100,79 @@ export function notify(message, type = "info") {
 
     container.appendChild(notification);
 
-    const timeoutId = window.setTimeout(() => {
-        notification.remove();
-    }, SETTINGS.notificationDuration);
+    let timeoutId = null;
+    let remainingTime = SETTINGS.notificationDuration;
+    let startedAt = Date.now();
+    let paused = false;
 
-    notification.addEventListener("mouseenter", () => {
-        window.clearTimeout(timeoutId);
-    }, { once: true });
+    function removeNotification() {
+        if (timeoutId !== null) {
+            window.clearTimeout(timeoutId);
+            timeoutId = null;
+        }
+
+        notification.remove();
+    }
+
+    function pauseNotification() {
+        if (paused) {
+            return;
+        }
+
+        paused = true;
+
+        if (timeoutId !== null) {
+            window.clearTimeout(timeoutId);
+            timeoutId = null;
+
+            remainingTime -= Date.now() - startedAt;
+        }
+    }
+
+    function resumeNotification() {
+        if (!paused || !notification.isConnected) {
+            return;
+        }
+
+        paused = false;
+
+        if (remainingTime <= 0) {
+            removeNotification();
+            return;
+        }
+
+        startedAt = Date.now();
+
+        timeoutId = window.setTimeout(
+            removeNotification,
+            remainingTime
+        );
+    }
+
+    notification.addEventListener(
+        "mouseenter",
+        pauseNotification
+    );
+
+    notification.addEventListener(
+        "mouseleave",
+        resumeNotification
+    );
+
+    notification.addEventListener(
+        "focusin",
+        pauseNotification
+    );
+
+    notification.addEventListener(
+        "focusout",
+        resumeNotification
+    );
+
+    timeoutId = window.setTimeout(
+        removeNotification,
+        remainingTime
+    );
 
     return notification;
 }
@@ -148,8 +217,10 @@ function waitForElement(
             }
 
             completed = true;
+
             observer.disconnect();
             window.clearTimeout(timeoutId);
+
             callback(value);
         }
 
@@ -180,7 +251,10 @@ function getLayoutTargets() {
         );
     }
 
-    return { header, footer };
+    return {
+        header,
+        footer
+    };
 }
 
 // ============================================================
