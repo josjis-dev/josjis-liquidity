@@ -1,21 +1,24 @@
+
 /**
  * Shared layout styles for the josjis Liquidity Center.
  * Central header and footer are provided by josjis.dev.
  */
 
 :root {
-    --layout-bg: #080d18;
-    --layout-surface: #101827;
-    --layout-border: rgba(255, 255, 255, 0.08);
-    --layout-text: #f4f7fb;
-    --layout-muted: #91a0b5;
-    --layout-primary: #8b7cff;
+    --layout-bg: #0c0914;
+    --layout-surface: #151020;
+    --layout-surface-light: #1d172b;
+    --layout-border: rgba(255, 255, 255, 0.09);
+    --layout-text: #f5f3ff;
+    --layout-muted: #8e849f;
+    --layout-secondary: #b8aec9;
+    --layout-primary: #8b5cf6;
+    --layout-primary-hover: #a78bfa;
+    --layout-accent: #c084fc;
     --layout-container: 1180px;
 }
 
-/* ============================================================
-   GLOBAL SHARED LAYOUT
-============================================================ */
+/* Global Shared Layout */
 
 #josjis-shared-header,
 #josjis-shared-footer {
@@ -36,9 +39,7 @@
     box-sizing: border-box;
 }
 
-/* ============================================================
-   CENTRAL HEADER
-============================================================ */
+/* Central Header */
 
 #josjis-shared-header {
     position: relative;
@@ -56,7 +57,7 @@
     gap: 24px;
     padding: 12px max(20px, calc((100% - var(--layout-container)) / 2));
     border-bottom: 1px solid var(--layout-border);
-    background: rgba(8, 13, 24, 0.96);
+    background: rgba(12, 9, 20, 0.96);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
 }
@@ -110,6 +111,7 @@
 #josjis-shared-header .dropdown-arrow {
     display: inline-block;
     margin-left: 5px;
+    color: var(--layout-muted);
     font-size: 16px;
     line-height: 1;
     transition: transform 0.2s ease;
@@ -129,7 +131,7 @@
     padding: 8px;
     border: 1px solid var(--layout-border);
     border-radius: 12px;
-    background: #101827;
+    background: var(--layout-surface);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -152,7 +154,7 @@
 
 #josjis-shared-header .dropdown-menu a:hover,
 #josjis-shared-header .dropdown-menu a.active {
-    background: rgba(139, 124, 255, 0.12);
+    background: rgba(139, 92, 246, 0.14);
     color: var(--layout-text);
 }
 
@@ -195,16 +197,14 @@
     transform: translateY(-7px) rotate(-45deg);
 }
 
-/* ============================================================
-   CENTRAL FOOTER
-============================================================ */
+/* Central Footer */
 
 #josjis-shared-footer .site-footer {
     width: 100%;
     margin: 0;
     padding: 58px 24px 24px;
     border-top: 1px solid var(--layout-border);
-    background: #060a12;
+    background: #090711;
     color: var(--layout-text);
 }
 
@@ -266,7 +266,7 @@
 
 #josjis-shared-footer .footer-links a:hover,
 #josjis-shared-footer .footer-social a:hover {
-    color: var(--layout-primary);
+    color: var(--layout-accent);
 }
 
 #josjis-shared-footer .footer-contract {
@@ -297,7 +297,7 @@
 }
 
 #josjis-shared-footer .contract-address a {
-    color: #a397ff;
+    color: var(--layout-accent);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.7;
@@ -306,6 +306,7 @@
 }
 
 #josjis-shared-footer .contract-address a:hover {
+    color: var(--layout-primary-hover);
     text-decoration: underline;
 }
 
@@ -328,9 +329,7 @@
     line-height: 1.7;
 }
 
-/* ============================================================
-   RESPONSIVE HEADER
-============================================================ */
+/* Responsive Header */
 
 @media (max-width: 1050px) {
     #josjis-shared-header .site-header {
@@ -395,9 +394,7 @@
     }
 }
 
-/* ============================================================
-   RESPONSIVE FOOTER
-============================================================ */
+/* Responsive Footer */
 
 @media (max-width: 900px) {
     #josjis-shared-footer .footer-content {
@@ -436,14 +433,12 @@
     }
 }
 
-/* ============================================================
-   ACCESSIBILITY
-============================================================ */
+/* Accessibility */
 
 #josjis-shared-header a:focus-visible,
 #josjis-shared-header button:focus-visible,
 #josjis-shared-footer a:focus-visible {
-    outline: 2px solid var(--layout-primary);
+    outline: 2px solid var(--layout-primary-hover);
     outline-offset: 4px;
 }
 
