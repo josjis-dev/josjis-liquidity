@@ -9,8 +9,8 @@
 │   │   ├── liquidity.css
 │   │   └── shared-layout.css
 │   └── js
-│       ├── app.js
-│       └── components.js
+│       ├── components.js
+│       └── liquidity.js
 ├── index.html
 └── test
     └── liquidity-test.html
