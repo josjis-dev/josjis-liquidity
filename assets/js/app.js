@@ -4,7 +4,8 @@ import {
     getConfig
 } from "https://josjis.dev/config/config-loader.js";
 
-import * as Core from "https://josjis.dev/assets/js/core/index.js";
+import { Registry } from "https://josjis.dev/assets/js/core/public/registry.js";
+import { Wallet } from "https://josjis.dev/assets/js/core/public/wallet.js";
 
 import {
     initializeComponents,
@@ -89,10 +90,7 @@ function setPoolLoading(isLoading) {
     const container = getElement(SELECTORS.poolList);
 
     if (container) {
-        container.setAttribute(
-            "aria-busy",
-            String(isLoading)
-        );
+        container.setAttribute("aria-busy", String(isLoading));
     }
 }
 
@@ -118,31 +116,25 @@ function isValidAddress(address, allowZero = false) {
 // ============================================================
 
 function validateCore() {
-    if (!Core || typeof Core !== "object") {
-        throw new Error(
-            "The shared josjis Core is unavailable."
-        );
-    }
-
     if (
-        !Core.Wallet ||
-        typeof Core.Wallet.getSessionSnapshot !== "function" ||
-        typeof Core.Wallet.subscribeSession !== "function" ||
-        typeof Core.Wallet.openConnectModal !== "function" ||
-        typeof Core.Wallet.openNetworkModal !== "function"
-    ) {
-        throw new Error(
-            "The shared Core Wallet API is incomplete."
-        );
-    }
-
-    if (
-        !Core.Registry ||
-        !Core.Registry.NETWORK ||
-        !Core.Registry.LIQUIDITY
+        !Registry ||
+        !Registry.NETWORK ||
+        !Registry.LIQUIDITY
     ) {
         throw new Error(
             "The shared Core Registry is unavailable."
+        );
+    }
+
+    if (
+        !Wallet ||
+        typeof Wallet.getSessionSnapshot !== "function" ||
+        typeof Wallet.subscribeSession !== "function" ||
+        typeof Wallet.openConnectModal !== "function" ||
+        typeof Wallet.openNetworkModal !== "function"
+    ) {
+        throw new Error(
+            "The shared Core Wallet API is incomplete."
         );
     }
 }
@@ -258,8 +250,8 @@ function validateConfiguration(config) {
 // ============================================================
 
 function validateCoreConfiguration(config) {
-    const coreNetwork = Core.Registry.NETWORK;
-    const coreLiquidity = Core.Registry.LIQUIDITY;
+    const coreNetwork = Registry.NETWORK;
+    const coreLiquidity = Registry.LIQUIDITY;
 
     if (
         Number(coreNetwork.CHAIN_ID) !==
@@ -515,7 +507,7 @@ function renderWallet(snapshot) {
 
     if (
         !snapshot.connected ||
-        !snapshot.address
+        !isValidAddress(snapshot.address)
     ) {
         setButtonState(
             connectButton,
@@ -609,20 +601,18 @@ function renderConnectedPositions(snapshot) {
 // ============================================================
 
 function handleConnectWallet() {
-    const wallet = Core.Wallet;
-
     try {
-        const snapshot = wallet.getSessionSnapshot();
+        const snapshot = Wallet.getSessionSnapshot();
 
         if (
             snapshot?.connected &&
             !snapshot.correctNetwork
         ) {
-            wallet.openNetworkModal();
+            Wallet.openNetworkModal();
             return;
         }
 
-        wallet.openConnectModal();
+        Wallet.openConnectModal();
 
     } catch (error) {
         console.error(
@@ -643,14 +633,12 @@ function handleConnectWallet() {
 // ============================================================
 
 function initializeWallet() {
-    const wallet = Core.Wallet;
-
     const initialSnapshot =
-        wallet.getSessionSnapshot();
+        Wallet.getSessionSnapshot();
 
     renderWallet(initialSnapshot);
 
-    const unsubscribe = wallet.subscribeSession(
+    const unsubscribe = Wallet.subscribeSession(
         snapshot => {
             try {
                 renderWallet(snapshot);
@@ -752,16 +740,16 @@ async function initializeApplication() {
             "Initializing"
         );
 
-        await initializeComponents();
+        await Promise.all([
+            configReady,
+            initializeComponents()
+        ]);
 
         validateCore();
-
-        await configReady;
 
         state.config = getConfig();
 
         validateConfiguration(state.config);
-
         validateCoreConfiguration(state.config);
 
         loadPoolConfiguration();
@@ -769,7 +757,6 @@ async function initializeApplication() {
         renderPool();
 
         initializeWallet();
-
         initializeEventListeners();
 
         state.initialized = true;
