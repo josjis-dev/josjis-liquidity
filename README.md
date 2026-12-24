@@ -4,15 +4,15 @@ Official josjis Liquidity Center for the Polygon network.
 
 The josjis Liquidity Center is a web application for accessing and monitoring liquidity pool information within the josjis ecosystem.
 
-Website: https://liquidity.josjis.dev/
-
-Main Website: https://josjis.dev/
+- Website: https://liquidity.josjis.dev/
+- Main Website: https://josjis.dev/
+- Network: Polygon Mainnet
 
 ---
 
 1. Overview
 
-The project provides a centralized interface for the josjis liquidity ecosystem.
+The josjis Liquidity Center provides a centralized interface for the josjis liquidity ecosystem.
 
 It integrates with the official josjis Web3 infrastructure instead of maintaining a separate wallet connection system or duplicating shared configuration.
 
@@ -20,20 +20,30 @@ The application is built with HTML, CSS, and JavaScript ES modules and is deploy
 
 2. Features
 
-Current application interface and integration:
+Available Integration
 
-- Liquidity Center dashboard.
-- Polygon Mainnet integration.
-- Wallet connection through josjis Web3 Core.
+- Liquidity Center dashboard interface.
+- Polygon Mainnet configuration.
+- Wallet integration through josjis Web3 Core.
 - Centralized application configuration.
 - Liquidity pool configuration validation.
 - Pool search and filtering interface.
 - Wallet liquidity position interface.
 - Shared josjis header and footer.
 - Responsive desktop and mobile layout.
-- Dedicated liquidity diagnostic test page.
+- Dedicated liquidity diagnostic page.
 
-Important: The presence of an interface does not mean that its underlying functionality is fully implemented. Actual liquidity transactions must be implemented and verified separately.
+Development Status
+
+The following functionality is not yet fully implemented:
+
+- Live pool discovery and indexing.
+- Live TVL, reserves, and trading volume.
+- Wallet liquidity position indexing.
+- Add Liquidity transactions.
+- Remove Liquidity transactions.
+
+The interface does not imply that these features are operational. Transaction functionality must be implemented and verified before being enabled.
 
 3. Network
 
@@ -46,9 +56,9 @@ Explorer| https://polygonscan.com/
 
 The application is configured for Polygon Mainnet.
 
-4. Liquidity Pool
+4. Liquidity Pool Configuration
 
-The central configuration defines the liquidity pool parameters.
+The application is designed around the following liquidity pool configuration:
 
 Property| Configuration
 Token Pair| JJS / USDT0
@@ -57,7 +67,7 @@ Fee| 0.25%
 Tick Spacing| 25
 Network| Polygon Mainnet
 
-The following values are managed through the central configuration:
+The following parameters are managed through the central josjis configuration:
 
 - Pool Manager address.
 - Reserves Lens address.
@@ -69,25 +79,27 @@ The following values are managed through the central configuration:
 
 The application must validate these parameters before using them.
 
-The README intentionally does not maintain separate contract-address copies. The central configuration is the source of truth.
+The central configuration is the source of truth. Contract addresses and pool parameters should not be duplicated in application files.
 
 5. Architecture
 
-The application uses the centralized josjis infrastructure.
+The application integrates with the centralized josjis infrastructure.
 
 Component| Source
 Configuration Loader| "https://josjis.dev/config/config-loader.js"
 Central Configuration| "https://josjis.dev/config/app-config.json"
-Web3 Core| "https://josjis.dev/assets/js/core/index.js"
+Registry Module| "https://josjis.dev/assets/js/core/public/registry.js"
+Wallet Module| "https://josjis.dev/assets/js/core/public/wallet.js"
 Shared Header| "https://josjis.dev/assets/js/header.js"
 Shared Footer| "https://josjis.dev/assets/js/footer.js"
-Shared Styles| "https://josjis.dev/assets/css/shared-layout.css"
+Shared Layout Styles| "https://josjis.dev/assets/css/shared-layout.css"
 
 Integration Principles
 
 - Use the central configuration as the source of truth.
-- Use the shared Web3 Core for wallet and blockchain operations.
-- Use the shared header and footer.
+- Import only the required Web3 Core public modules.
+- Use the shared wallet infrastructure.
+- Reuse the central header and footer.
 - Avoid duplicating RPC configuration.
 - Avoid hardcoding contract addresses and pool parameters.
 - Do not silently replace missing or invalid configuration with fallback addresses.
@@ -97,35 +109,40 @@ Integration Principles
 josjis-liquidity/
 ├── .github/
 │   └── workflows/
-├── test/
-│   └── liquidity-test.html
+│       └── update-tree.yml
 ├── assets/
 │   ├── css/
 │   │   ├── liquidity.css
 │   │   └── shared-layout.css
 │   └── js/
 │       ├── app.js
-│       ├── components.js
-│       └── header.js
+│       └── components.js
+├── test/
+│   └── liquidity-test.html
 ├── CNAME
 ├── README.md
-└── index.html
+├── index.html
+└── tree.txt
 
 Main Files
 
 File| Responsibility
 "index.html"| Main application interface
-"assets/js/app.js"| Application initialization and integration
+"assets/js/app.js"| Application initialization and Web3 integration
 "assets/js/components.js"| Shared layout and notification integration
-"assets/js/header.js"| Header-related application integration
 "assets/css/liquidity.css"| Liquidity application styling
-"assets/css/shared-layout.css"| Shared layout styling
+"assets/css/shared-layout.css"| Shared header and footer styling
 "test/liquidity-test.html"| Integration and diagnostic testing
+"CNAME"| Custom domain configuration
+"tree.txt"| Repository structure
+".github/workflows/update-tree.yml"| Repository tree maintenance
 "README.md"| Project documentation
+
+The central header and footer are loaded through "components.js". This repository does not require a separate local "header.js" or "footer.js".
 
 7. Liquidity Functionality
 
-The application interface is designed to support the following areas:
+The application is designed to support:
 
 - Pool discovery and identification.
 - Pool configuration validation.
@@ -152,7 +169,7 @@ The project includes a dedicated diagnostic page:
 
 https://liquidity.josjis.dev/test/liquidity-test.html
 
-The test page checks:
+The diagnostic page checks:
 
 - Central configuration loading.
 - Network configuration.
@@ -191,22 +208,18 @@ The project follows these principles:
 - Do not fabricate TVL, trading volume, pool counts, or provider statistics.
 - Never silently substitute invalid contract addresses.
 
-10. Development
+10. Development and Deployment
 
-The project uses:
+Technology Stack
 
 - HTML5
 - CSS3
 - JavaScript ES Modules
-- ethers.js through the centralized josjis Web3 infrastructure
-- Reown AppKit through the centralized wallet integration
+- ethers.js through centralized josjis Web3 infrastructure
+- Reown AppKit through centralized wallet integration
 - GitHub Pages
 
-Deployment
-
-The application is deployed through GitHub Pages.
-
-Production domain:
+Production Domain
 
 https://liquidity.josjis.dev/
 
@@ -234,12 +247,12 @@ Always verify pool information, token addresses, and transaction details before 
 
 12. Official Links
 
-- Website: https://josjis.dev/
-- Liquidity Center: https://liquidity.josjis.dev/
-- Polygon Explorer: https://polygonscan.com/
-- X: https://x.com/JosJisToken
-- Telegram: https://t.me/josjis_token
-- TikTok: https://www.tiktok.com/@JosJisToken
+- "josjis Website" (https://josjis.dev/)
+- "Liquidity Center" (https://liquidity.josjis.dev/)
+- "Polygon Explorer" (https://polygonscan.com/)
+- "X" (https://x.com/JosJisToken)
+- "Telegram" (https://t.me/josjis_token)
+- "TikTok" (https://www.tiktok.com/@JosJisToken)
 
 ---
 
