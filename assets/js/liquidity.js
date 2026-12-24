@@ -1,11 +1,20 @@
+
 import {
     configReady,
     getConfig
 } from "https://josjis.dev/config/config-loader.js";
 
-import { Registry } from "https://josjis.dev/assets/js/core/public/registry.js";
-import { RPC } from "https://josjis.dev/assets/js/core/public/rpc.js";
-import { Wallet } from "https://josjis.dev/assets/js/core/public/wallet.js";
+import {
+    Registry
+} from "https://josjis.dev/assets/js/core/public/registry.js";
+
+import {
+    RPC
+} from "https://josjis.dev/assets/js/core/public/rpc.js";
+
+import {
+    Wallet
+} from "https://josjis.dev/assets/js/core/public/wallet.js";
 
 import {
     initializeComponents,
@@ -94,7 +103,10 @@ function setPoolLoading(isLoading) {
     const container = getElement(SELECTORS.poolList);
 
     if (container) {
-        container.setAttribute("aria-busy", String(isLoading));
+        container.setAttribute(
+            "aria-busy",
+            String(isLoading)
+        );
     }
 }
 
@@ -139,6 +151,15 @@ function validateCore() {
     ) {
         throw new Error(
             "The shared Core Wallet API is incomplete."
+        );
+    }
+
+    if (
+        !RPC ||
+        typeof RPC.rpcRequest !== "function"
+    ) {
+        throw new Error(
+            "The shared Core RPC API is unavailable."
         );
     }
 }
@@ -243,6 +264,38 @@ function validateConfiguration(config) {
     ) {
         throw new Error(
             "Invalid configured pool identifier."
+        );
+    }
+
+    const jjsAddress = config.tokens?.JJS?.address;
+    const usdtAddress = config.tokens?.USDT0?.address;
+
+    if (
+        !isValidAddress(jjsAddress) ||
+        !isValidAddress(usdtAddress)
+    ) {
+        throw new Error(
+            "JJS or USDT0 token configuration is invalid."
+        );
+    }
+
+    if (
+        poolKey.currency0.toLowerCase() !==
+            jjsAddress.toLowerCase() ||
+        poolKey.currency1.toLowerCase() !==
+            usdtAddress.toLowerCase()
+    ) {
+        throw new Error(
+            "Configured pool token order does not match JJS/USDT0."
+        );
+    }
+
+    if (
+        !Number.isInteger(config.tokens.JJS.decimals) ||
+        !Number.isInteger(config.tokens.USDT0.decimals)
+    ) {
+        throw new Error(
+            "Invalid token decimal configuration."
         );
     }
 
@@ -404,7 +457,7 @@ function formatNumber(value, maximumFractionDigits = 2) {
     }).format(number);
 }
 
-function formatUSD(value) {
+function formatUSDT(value) {
     const number = Number(value);
 
     if (!Number.isFinite(number)) {
@@ -414,22 +467,52 @@ function formatUSD(value) {
     return "$" + formatNumber(number, 2);
 }
 
-function calculateTokenPrice(sqrtPriceX96, decimals0, decimals1) {
+// ============================================================
+// TOKEN PRICE CALCULATION
+// ============================================================
+
+function calculateTokenPrice(
+    sqrtPriceX96,
+    decimals0,
+    decimals1
+) {
     const sqrtPrice = BigInt(sqrtPriceX96);
 
     if (sqrtPrice <= 0n) {
-        throw new Error("Invalid pool square root price.");
+        throw new Error(
+            "Invalid pool square root price."
+        );
     }
 
-    const ratio =
-        Number(sqrtPrice * sqrtPrice) /
-        Number(1n << 192n);
+    if (
+        !Number.isInteger(decimals0) ||
+        !Number.isInteger(decimals1)
+    ) {
+        throw new Error(
+            "Invalid token decimal values."
+        );
+    }
 
-    const price =
-        ratio * Math.pow(10, decimals0 - decimals1);
+    const q96 = 1n << 96n;
 
-    if (!Number.isFinite(price) || price <= 0) {
-        throw new Error("Unable to calculate the pool token price.");
+    const sqrtRatio = Number(sqrtPrice) / Number(q96);
+
+    const rawRatio = sqrtRatio * sqrtRatio;
+
+    const decimalAdjustment = Math.pow(
+        10,
+        decimals0 - decimals1
+    );
+
+    const price = rawRatio * decimalAdjustment;
+
+    if (
+        !Number.isFinite(price) ||
+        price <= 0
+    ) {
+        throw new Error(
+            "Unable to calculate the pool token price."
+        );
     }
 
     return price;
@@ -440,9 +523,11 @@ function calculateTokenPrice(sqrtPriceX96, decimals0, decimals1) {
 // ============================================================
 
 async function initializeLiquidityReader() {
-    const ethersSource = Registry.DEPENDENCIES?.ETHERS?.source;
-    const abi = Registry.ABIS?.UNISWAP_V4_RESERVES_LENS;
-    const rpcRequest = RPC?.rpcRequest;
+    const ethersSource =
+        Registry.DEPENDENCIES?.ETHERS?.source;
+
+    const abi =
+        Registry.ABIS?.UNISWAP_V4_RESERVES_LENS;
 
     if (
         typeof ethersSource !== "string" ||
@@ -453,7 +538,10 @@ async function initializeLiquidityReader() {
         );
     }
 
-    if (!abi || typeof rpcRequest !== "function") {
+    if (
+        !abi ||
+        typeof RPC.rpcRequest !== "function"
+    ) {
         throw new Error(
             "Core RPC or Reserve Lens ABI is unavailable."
         );
@@ -506,6 +594,19 @@ function validateReserveResponse(data) {
             );
         }
     }
+
+    try {
+        BigInt(data.coreAmount0);
+        BigInt(data.coreAmount1);
+        BigInt(data.hookEffective0);
+        BigInt(data.hookEffective1);
+        BigInt(data.sqrtPriceX96);
+        BigInt(data.blockNumber);
+    } catch {
+        throw new Error(
+            "Reserve Lens returned invalid numeric data."
+        );
+    }
 }
 
 // ============================================================
@@ -513,18 +614,13 @@ function validateReserveResponse(data) {
 // ============================================================
 
 async function requestPoolReserves() {
-    const rpcRequest = RPC?.rpcRequest;
-
-    if (
-        typeof rpcRequest !== "function" ||
-        !state.ethers
-    ) {
+    if (!state.ethers) {
         throw new Error(
             "Liquidity read services are not initialized."
         );
     }
 
-    return rpcRequest(async provider => {
+    return RPC.rpcRequest(async provider => {
         const network = await provider.getNetwork();
 
         if (
@@ -558,20 +654,13 @@ async function requestPoolReserves() {
 function processPoolReserves(data) {
     validateReserveResponse(data);
 
-    const jjsDecimals =
-        Number(Registry.CONTRACTS?.JJS?.decimals);
+    const jjsDecimals = Number(
+        state.config.tokens.JJS.decimals
+    );
 
-    const usdtDecimals =
-        Number(Registry.CONTRACTS?.USDT0?.decimals);
-
-    if (
-        !Number.isInteger(jjsDecimals) ||
-        !Number.isInteger(usdtDecimals)
-    ) {
-        throw new Error(
-            "JJS or USDT0 decimal configuration is invalid."
-        );
-    }
+    const usdtDecimals = Number(
+        state.config.tokens.USDT0.decimals
+    );
 
     const jjsRaw =
         BigInt(data.coreAmount0) +
@@ -580,6 +669,12 @@ function processPoolReserves(data) {
     const usdtRaw =
         BigInt(data.coreAmount1) +
         BigInt(data.hookEffective1);
+
+    if (jjsRaw < 0n || usdtRaw < 0n) {
+        throw new Error(
+            "Pool reserves cannot be negative."
+        );
+    }
 
     const jjsAmount = Number(
         state.ethers.formatUnits(
@@ -601,18 +696,28 @@ function processPoolReserves(data) {
         usdtDecimals
     );
 
-    const tvl =
-        (jjsAmount * jjsPriceUSDT) +
-        usdtAmount;
+    const jjsValueUSDT =
+        jjsAmount * jjsPriceUSDT;
 
-    if (!Number.isFinite(tvl) || tvl < 0) {
+    const tvlUSDT =
+        jjsValueUSDT + usdtAmount;
+
+    if (
+        !Number.isFinite(jjsAmount) ||
+        !Number.isFinite(usdtAmount) ||
+        !Number.isFinite(jjsPriceUSDT) ||
+        !Number.isFinite(tvlUSDT) ||
+        jjsAmount < 0 ||
+        usdtAmount < 0 ||
+        tvlUSDT < 0
+    ) {
         throw new Error(
-            "Calculated pool TVL is invalid."
+            "Calculated pool reserve value is invalid."
         );
     }
 
     return {
-        tvl,
+        tvlUSDT,
         jjsAmount,
         usdtAmount,
         jjsPriceUSDT,
@@ -642,18 +747,19 @@ async function refreshPoolStatistics() {
 
     try {
         const rawData = await requestPoolReserves();
+
         const result = processPoolReserves(rawData);
 
         state.latestPoolData = result;
 
         setText(
             SELECTORS.totalTvl,
-            formatUSD(result.tvl)
+            formatUSDT(result.tvlUSDT)
         );
 
         setText(
             SELECTORS.totalPools,
-            "1"
+            "1 configured"
         );
 
         setText(
@@ -672,10 +778,11 @@ async function refreshPoolStatistics() {
 
         if (information) {
             information.textContent =
-                `Live reserves verified at block ${result.blockNumber}. ` +
+                `Reserve data read at block ${result.blockNumber}. ` +
                 `JJS: ${formatNumber(result.jjsAmount, 4)} · ` +
                 `USDT0: ${formatNumber(result.usdtAmount, 4)}. ` +
-                "TVL is calculated from pool reserves and the on-chain pool price.";
+                `JJS spot price: ${formatNumber(result.jjsPriceUSDT, 8)} USDT0. ` +
+                "TVL is an estimate using effective pool reserves and the current on-chain spot price.";
         }
 
         console.info(
@@ -729,11 +836,11 @@ async function refreshPoolStatistics() {
 
 function startStatisticsRefresh() {
     const interval = Number(
-        state.config?.liquidity?.refreshInterval || 60000
+        state.config?.liquidity?.refreshInterval
     );
 
     if (
-        !Number.isFinite(interval) ||
+        !Number.isSafeInteger(interval) ||
         interval < 10000
     ) {
         throw new Error(
@@ -845,6 +952,7 @@ function renderPool() {
         "Loading on-chain reserve data. Trading volume and provider indexing are not available yet.";
 
     container.replaceChildren(card, information);
+
     setPoolLoading(false);
 }
 
@@ -958,6 +1066,7 @@ function renderConnectedPositions(snapshot) {
         "Liquidity position indexing has not been integrated yet.";
 
     wrapper.append(address, information);
+
     container.replaceChildren(wrapper);
 }
 
@@ -1127,6 +1236,7 @@ async function initializeApplication() {
         renderPool();
 
         await refreshPoolStatistics();
+
         startStatisticsRefresh();
 
         initializeWallet();
