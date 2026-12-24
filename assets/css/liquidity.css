@@ -1,47 +1,70 @@
+
 :root {
     color-scheme: dark;
 
-    --liquidity-bg: #080d18;
-    --liquidity-surface: #111a2a;
-    --liquidity-surface-light: #192438;
+    --liquidity-bg: #0c0914;
+    --liquidity-surface: #151020;
+    --liquidity-surface-light: #1d172b;
     --liquidity-border: rgba(255, 255, 255, 0.09);
 
-    --liquidity-text: #f4f7fb;
-    --liquidity-muted: #91a0b5;
+    --liquidity-text: #f5f3ff;
+    --liquidity-muted: #8e849f;
+    --liquidity-text-secondary: #b8aec9;
 
-    --liquidity-primary: #8b7cff;
-    --liquidity-primary-hover: #a397ff;
+    --liquidity-primary: #8b5cf6;
+    --liquidity-primary-hover: #a78bfa;
+    --liquidity-accent: #c084fc;
 
-    --liquidity-success: #36d399;
+    --liquidity-success: #34d399;
     --liquidity-warning: #fbbf24;
     --liquidity-danger: #fb7185;
     --liquidity-info: #60a5fa;
 
-    --liquidity-radius: 18px;
+    --liquidity-radius: 16px;
     --liquidity-container: 1180px;
 }
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
 html {
+    min-height: 100%;
+    width: 100%;
+    background: var(--liquidity-bg);
+    overflow-x: clip;
     scroll-behavior: smooth;
     scroll-padding-top: 90px;
 }
 
 body {
+    min-height: 100vh;
+    width: 100%;
     margin: 0;
+    padding: 0;
     background: var(--liquidity-bg);
     color: var(--liquidity-text);
-    font-family: Inter, system-ui, -apple-system,
-        BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Arial,
+        sans-serif;
+    font-size: 14px;
     line-height: 1.6;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
 }
 
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
 }
 
@@ -64,6 +87,17 @@ a {
     text-decoration: none;
 }
 
+img,
+svg {
+    max-width: 100%;
+}
+
+#josjis-shared-header,
+#josjis-shared-footer {
+    width: 100%;
+    max-width: 100%;
+}
+
 .container {
     width: min(
         calc(100% - 40px),
@@ -82,12 +116,12 @@ a {
     background:
         radial-gradient(
             ellipse at 80% 10%,
-            rgba(139, 124, 255, 0.17),
+            rgba(139, 92, 246, 0.17),
             transparent 45%
         ),
         radial-gradient(
             ellipse at 10% 90%,
-            rgba(54, 211, 153, 0.08),
+            rgba(52, 211, 153, 0.08),
             transparent 40%
         ),
         var(--liquidity-bg);
@@ -100,7 +134,7 @@ a {
 .section-label {
     display: inline-block;
     margin-bottom: 12px;
-    color: var(--liquidity-primary);
+    color: var(--liquidity-accent);
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 2px;
@@ -108,6 +142,7 @@ a {
 
 .hero-content h1 {
     margin: 0 0 20px;
+    color: #fff;
     font-size: clamp(38px, 7vw, 68px);
     font-weight: 800;
     letter-spacing: -2.5px;
@@ -117,9 +152,11 @@ a {
 .hero-content > p {
     max-width: 610px;
     margin: 0;
-    color: var(--liquidity-muted);
+    color: var(--liquidity-text-secondary);
     font-size: 17px;
 }
+
+/* Buttons */
 
 .hero-actions {
     display: flex;
@@ -127,8 +164,6 @@ a {
     gap: 12px;
     margin-top: 32px;
 }
-
-/* Buttons */
 
 .btn {
     display: inline-flex;
@@ -138,13 +173,14 @@ a {
     gap: 8px;
     padding: 11px 20px;
     border: 1px solid transparent;
-    border-radius: 12px;
+    border-radius: 11px;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 800;
     transition:
         background 0.2s ease,
         border-color 0.2s ease,
-        transform 0.2s ease;
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -152,27 +188,28 @@ a {
 }
 
 .btn:focus-visible {
-    outline: 2px solid var(--liquidity-primary);
+    outline: 2px solid var(--liquidity-primary-hover);
     outline-offset: 3px;
 }
 
 .btn-primary {
-    background: var(--liquidity-primary);
+    background: linear-gradient(135deg, #914ee8, #6734b4);
     color: #fff;
 }
 
 .btn-primary:hover:not(:disabled) {
-    background: var(--liquidity-primary-hover);
+    box-shadow: 0 7px 22px rgba(140, 75, 223, 0.28);
 }
 
 .btn-secondary {
-    border-color: var(--liquidity-border);
-    background: var(--liquidity-surface);
-    color: var(--liquidity-text);
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.055);
+    color: #e0d3f5;
 }
 
 .btn-secondary:hover:not(:disabled) {
-    border-color: var(--liquidity-primary);
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(180, 130, 255, 0.3);
 }
 
 /* Main Sections */
@@ -195,6 +232,7 @@ a {
 
 .section-heading h2 {
     margin: 0;
+    color: #fff;
     font-size: clamp(25px, 4vw, 34px);
     font-weight: 800;
     letter-spacing: -1px;
@@ -202,7 +240,7 @@ a {
 
 .section-heading p {
     margin: 8px 0 0;
-    color: var(--liquidity-muted);
+    color: var(--liquidity-text-secondary);
     font-size: 14px;
 }
 
@@ -215,8 +253,8 @@ a {
     padding: 8px 12px;
     border: 1px solid var(--liquidity-border);
     border-radius: 30px;
-    background: var(--liquidity-surface);
-    color: var(--liquidity-muted);
+    background: rgba(255, 255, 255, 0.08);
+    color: #d4c8e5;
     font-size: 12px;
     white-space: nowrap;
 }
@@ -235,34 +273,36 @@ a {
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
 }
 
 .stat-card {
     min-width: 0;
-    padding: 24px;
-    border: 1px solid var(--liquidity-border);
-    border-radius: var(--liquidity-radius);
-    background: var(--liquidity-surface);
+    padding: 19px;
+    border: 1px solid rgba(180, 130, 255, 0.14);
+    border-radius: 15px;
+    background: linear-gradient(145deg, #21182e, #171120);
 }
 
 .stat-card span,
 .stat-card small {
     display: block;
-    color: var(--liquidity-muted);
-    font-size: 13px;
+    color: var(--liquidity-text-secondary);
+    font-size: 12px;
 }
 
 .stat-card strong {
     display: block;
     overflow-wrap: anywhere;
-    margin: 14px 0 4px;
+    margin: 12px 0 4px;
+    color: #fff;
     font-size: clamp(23px, 3vw, 32px);
-    font-weight: 800;
+    font-weight: 850;
     letter-spacing: -1px;
 }
 
 .stat-card small {
+    color: var(--liquidity-accent);
     font-size: 11px;
 }
 
@@ -278,10 +318,10 @@ a {
 .pool-toolbar select {
     min-height: 46px;
     padding: 10px 14px;
-    border: 1px solid var(--liquidity-border);
-    border-radius: 12px;
+    border: 1px solid rgba(180, 130, 255, 0.22);
+    border-radius: 11px;
     outline: none;
-    background: var(--liquidity-surface);
+    background: rgba(0, 0, 0, 0.25);
     color: var(--liquidity-text);
 }
 
@@ -296,13 +336,8 @@ a {
 
 .pool-toolbar input:focus,
 .pool-toolbar select:focus {
-    border-color: var(--liquidity-primary);
-}
-
-.pool-toolbar input:focus-visible,
-.pool-toolbar select:focus-visible {
-    outline: 2px solid var(--liquidity-primary);
-    outline-offset: 2px;
+    border-color: var(--liquidity-primary-hover);
+    box-shadow: 0 0 0 3px rgba(166, 106, 241, 0.12);
 }
 
 /* Pool and Position Lists */
@@ -320,15 +355,16 @@ a {
     justify-content: space-between;
     gap: 20px;
     padding: 22px;
-    border: 1px solid var(--liquidity-border);
-    border-radius: var(--liquidity-radius);
-    background: var(--liquidity-surface);
+    border: 1px solid rgba(180, 130, 255, 0.18);
+    border-radius: 16px;
+    background: linear-gradient(145deg, #21172f, #15101e);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
     transition: border-color 0.2s ease;
 }
 
 .pool-card:hover,
 .position-card:hover {
-    border-color: rgba(139, 124, 255, 0.55);
+    border-color: rgba(180, 130, 255, 0.4);
 }
 
 .pool-card-main {
@@ -338,13 +374,14 @@ a {
 .pool-card h3,
 .position-card h3 {
     margin: 0;
+    color: #fff;
     font-size: 16px;
 }
 
 .pool-card p,
 .position-card p {
     margin: 5px 0 0;
-    color: var(--liquidity-muted);
+    color: var(--liquidity-text-secondary);
     font-size: 13px;
 }
 
@@ -369,7 +406,7 @@ a {
 .pool-detail span,
 .position-detail span {
     display: block;
-    color: var(--liquidity-muted);
+    color: var(--liquidity-text-secondary);
     font-size: 11px;
 }
 
@@ -377,15 +414,16 @@ a {
 .position-detail strong {
     display: block;
     margin-top: 4px;
+    color: #fff;
     font-size: 14px;
 }
 
 .pool-information {
     padding: 16px 20px;
-    border: 1px solid var(--liquidity-border);
+    border: 1px solid rgba(180, 130, 255, 0.17);
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.025);
-    color: var(--liquidity-muted);
+    background: rgba(185, 140, 255, 0.075);
+    color: #c4b8d3;
     font-size: 13px;
 }
 
@@ -402,15 +440,16 @@ a {
     flex-direction: column;
     align-items: flex-start;
     padding: 28px;
-    border: 1px solid var(--liquidity-border);
-    border-radius: var(--liquidity-radius);
+    border: 1px solid rgba(180, 130, 255, 0.17);
+    border-radius: 16px;
     background:
         linear-gradient(
             145deg,
-            rgba(139, 124, 255, 0.08),
-            transparent 60%
-        ),
-        var(--liquidity-surface);
+            #21172f 0%,
+            #171020 55%,
+            #120e1b 100%
+        );
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
 }
 
 .action-icon {
@@ -419,22 +458,24 @@ a {
     height: 48px;
     place-items: center;
     margin-bottom: 20px;
+    border: 1px solid rgba(185, 140, 255, 0.17);
     border-radius: 14px;
-    background: rgba(139, 124, 255, 0.15);
-    color: var(--liquidity-primary);
+    background: rgba(185, 140, 255, 0.075);
+    color: var(--liquidity-accent);
     font-size: 24px;
     font-weight: 800;
 }
 
 .action-card h3 {
     margin: 0;
+    color: #fff;
     font-size: 19px;
 }
 
 .action-card p {
     flex: 1;
     margin: 10px 0 22px;
-    color: var(--liquidity-muted);
+    color: var(--liquidity-text-secondary);
     font-size: 14px;
 }
 
@@ -447,9 +488,10 @@ a {
     align-items: center;
     justify-content: center;
     padding: 28px;
-    border: 1px dashed var(--liquidity-border);
-    border-radius: var(--liquidity-radius);
-    color: var(--liquidity-muted);
+    border: 1px dashed rgba(180, 130, 255, 0.23);
+    border-radius: 16px;
+    background: rgba(32, 23, 46, 0.75);
+    color: var(--liquidity-text-secondary);
     text-align: center;
 }
 
@@ -462,7 +504,7 @@ a {
     width: 25px;
     height: 25px;
     border: 3px solid var(--liquidity-border);
-    border-top-color: var(--liquidity-primary);
+    border-top-color: var(--liquidity-primary-hover);
     border-radius: 50%;
     animation: liquidity-spin 0.8s linear infinite;
 }
@@ -519,7 +561,7 @@ a {
 
 .disclaimer-section {
     padding: 28px 0;
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(255, 255, 255, 0.035);
 }
 
 .disclaimer-section p {
@@ -561,11 +603,13 @@ a {
     }
 
     .hero-content h1 {
+        font-size: 31px;
         letter-spacing: -1.5px;
     }
 
     .hero-content > p {
-        font-size: 15px;
+        font-size: 13px;
+        line-height: 1.75;
     }
 
     .hero-actions {
@@ -593,11 +637,12 @@ a {
     }
 
     .stat-card {
-        padding: 17px;
+        padding: 14px;
+        border-radius: 12px;
     }
 
     .stat-card strong {
-        font-size: 23px;
+        font-size: 18px;
     }
 
     .pool-toolbar {
@@ -617,7 +662,7 @@ a {
 
     .pool-card,
     .position-card {
-        padding: 18px;
+        padding: 17px;
     }
 
     .action-card {
@@ -628,6 +673,20 @@ a {
         right: 14px;
         bottom: 14px;
         width: calc(100% - 28px);
+    }
+}
+
+@media (max-width: 360px) {
+    .container {
+        width: calc(100% - 24px);
+    }
+
+    .stat-card {
+        padding: 11px;
+    }
+
+    .stat-card strong {
+        font-size: 16px;
     }
 }
 
