@@ -1,10 +1,10 @@
-
 import {
     configReady,
     getConfig
 } from "https://josjis.dev/config/config-loader.js";
 
 import { Registry } from "https://josjis.dev/assets/js/core/public/registry.js";
+import { RPC } from "https://josjis.dev/assets/js/core/public/rpc.js";
 import { Wallet } from "https://josjis.dev/assets/js/core/public/wallet.js";
 
 import {
@@ -24,7 +24,11 @@ const state = {
     wallet: null,
     pool: null,
     unsubscribeWallet: null,
-    listenersInitialized: false
+    listenersInitialized: false,
+    ethers: null,
+    refreshTimer: null,
+    refreshInProgress: false,
+    latestPoolData: null
 };
 
 // ============================================================
@@ -382,10 +386,369 @@ function loadPoolConfiguration() {
 // ============================================================
 
 function initializeStatistics() {
-    setText(SELECTORS.totalTvl, "—");
-    setText(SELECTORS.totalPools, "—");
-    setText(SELECTORS.tradingVolume, "—");
-    setText(SELECTORS.activeProviders, "—");
+    setText(SELECTORS.totalTvl, "Loading...");
+    setText(SELECTORS.totalPools, "Checking...");
+    setText(SELECTORS.tradingVolume, "Not available");
+    setText(SELECTORS.activeProviders, "Not indexed");
+}
+
+function formatNumber(value, maximumFractionDigits = 2) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return "—";
+    }
+
+    return new Intl.NumberFormat("en-US", {
+        maximumFractionDigits
+    }).format(number);
+}
+
+function formatUSD(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return "—";
+    }
+
+    return "$" + formatNumber(number, 2);
+}
+
+function calculateTokenPrice(sqrtPriceX96, decimals0, decimals1) {
+    const sqrtPrice = BigInt(sqrtPriceX96);
+
+    if (sqrtPrice <= 0n) {
+        throw new Error("Invalid pool square root price.");
+    }
+
+    const ratio =
+        Number(sqrtPrice * sqrtPrice) /
+        Number(1n << 192n);
+
+    const price =
+        ratio * Math.pow(10, decimals0 - decimals1);
+
+    if (!Number.isFinite(price) || price <= 0) {
+        throw new Error("Unable to calculate the pool token price.");
+    }
+
+    return price;
+}
+
+// ============================================================
+// LIQUIDITY READER
+// ============================================================
+
+async function initializeLiquidityReader() {
+    const ethersSource = Registry.DEPENDENCIES?.ETHERS?.source;
+    const abi = Registry.ABIS?.UNISWAP_V4_RESERVES_LENS;
+    const rpcRequest = RPC?.rpcRequest;
+
+    if (
+        typeof ethersSource !== "string" ||
+        !ethersSource.startsWith("https://")
+    ) {
+        throw new Error(
+            "Ethers.js source is unavailable in Core Registry."
+        );
+    }
+
+    if (!abi || typeof rpcRequest !== "function") {
+        throw new Error(
+            "Core RPC or Reserve Lens ABI is unavailable."
+        );
+    }
+
+    const ethersModule = await import(ethersSource);
+
+    if (
+        typeof ethersModule.Contract !== "function" ||
+        typeof ethersModule.formatUnits !== "function"
+    ) {
+        throw new Error(
+            "Required Ethers.js functions are unavailable."
+        );
+    }
+
+    state.ethers = {
+        Contract: ethersModule.Contract,
+        formatUnits: ethersModule.formatUnits
+    };
+}
+
+// ============================================================
+// RESERVE RESPONSE VALIDATION
+// ============================================================
+
+function validateReserveResponse(data) {
+    const requiredFields = [
+        "coreAmount0",
+        "coreAmount1",
+        "hookEffective0",
+        "hookEffective1",
+        "sqrtPriceX96",
+        "blockNumber"
+    ];
+
+    if (!data) {
+        throw new Error(
+            "Reserve Lens returned an empty response."
+        );
+    }
+
+    for (const field of requiredFields) {
+        if (
+            data[field] === undefined ||
+            data[field] === null
+        ) {
+            throw new Error(
+                `Reserve Lens response is missing field: ${field}`
+            );
+        }
+    }
+}
+
+// ============================================================
+// REQUEST POOL RESERVES
+// ============================================================
+
+async function requestPoolReserves() {
+    const rpcRequest = RPC?.rpcRequest;
+
+    if (
+        typeof rpcRequest !== "function" ||
+        !state.ethers
+    ) {
+        throw new Error(
+            "Liquidity read services are not initialized."
+        );
+    }
+
+    return rpcRequest(async provider => {
+        const network = await provider.getNetwork();
+
+        if (
+            Number(network.chainId) !==
+            Number(state.config.liquidity.chainId)
+        ) {
+            throw new Error(
+                "Wrong network. Polygon Mainnet is required."
+            );
+        }
+
+        const lens = new state.ethers.Contract(
+            state.pool.reservesLens,
+            Registry.ABIS.UNISWAP_V4_RESERVES_LENS,
+            provider
+        );
+
+        return lens[
+            "getPoolTVL(address,(address,address,uint24,int24,address))"
+        ](
+            state.pool.manager,
+            Registry.LIQUIDITY.POOL_KEY
+        );
+    });
+}
+
+// ============================================================
+// PROCESS POOL RESERVES
+// ============================================================
+
+function processPoolReserves(data) {
+    validateReserveResponse(data);
+
+    const jjsDecimals =
+        Number(Registry.CONTRACTS?.JJS?.decimals);
+
+    const usdtDecimals =
+        Number(Registry.CONTRACTS?.USDT0?.decimals);
+
+    if (
+        !Number.isInteger(jjsDecimals) ||
+        !Number.isInteger(usdtDecimals)
+    ) {
+        throw new Error(
+            "JJS or USDT0 decimal configuration is invalid."
+        );
+    }
+
+    const jjsRaw =
+        BigInt(data.coreAmount0) +
+        BigInt(data.hookEffective0);
+
+    const usdtRaw =
+        BigInt(data.coreAmount1) +
+        BigInt(data.hookEffective1);
+
+    const jjsAmount = Number(
+        state.ethers.formatUnits(
+            jjsRaw,
+            jjsDecimals
+        )
+    );
+
+    const usdtAmount = Number(
+        state.ethers.formatUnits(
+            usdtRaw,
+            usdtDecimals
+        )
+    );
+
+    const jjsPriceUSDT = calculateTokenPrice(
+        data.sqrtPriceX96,
+        jjsDecimals,
+        usdtDecimals
+    );
+
+    const tvl =
+        (jjsAmount * jjsPriceUSDT) +
+        usdtAmount;
+
+    if (!Number.isFinite(tvl) || tvl < 0) {
+        throw new Error(
+            "Calculated pool TVL is invalid."
+        );
+    }
+
+    return {
+        tvl,
+        jjsAmount,
+        usdtAmount,
+        jjsPriceUSDT,
+        blockNumber: String(data.blockNumber)
+    };
+}
+
+// ============================================================
+// REFRESH POOL STATISTICS
+// ============================================================
+
+async function refreshPoolStatistics() {
+    if (
+        state.refreshInProgress ||
+        !state.pool ||
+        !state.ethers
+    ) {
+        return;
+    }
+
+    state.refreshInProgress = true;
+
+    setText(
+        SELECTORS.totalTvl,
+        "Updating..."
+    );
+
+    try {
+        const rawData = await requestPoolReserves();
+        const result = processPoolReserves(rawData);
+
+        state.latestPoolData = result;
+
+        setText(
+            SELECTORS.totalTvl,
+            formatUSD(result.tvl)
+        );
+
+        setText(
+            SELECTORS.totalPools,
+            "1"
+        );
+
+        setText(
+            SELECTORS.tradingVolume,
+            "Not available"
+        );
+
+        setText(
+            SELECTORS.activeProviders,
+            "Not indexed"
+        );
+
+        const information = getElement(
+            SELECTORS.poolList
+        )?.querySelector(".pool-information");
+
+        if (information) {
+            information.textContent =
+                `Live reserves verified at block ${result.blockNumber}. ` +
+                `JJS: ${formatNumber(result.jjsAmount, 4)} · ` +
+                `USDT0: ${formatNumber(result.usdtAmount, 4)}. ` +
+                "TVL is calculated from pool reserves and the on-chain pool price.";
+        }
+
+        console.info(
+            "[josjis Liquidity] Pool statistics updated.",
+            result
+        );
+
+    } catch (error) {
+        console.error(
+            "[josjis Liquidity] Pool statistics update failed:",
+            error
+        );
+
+        setText(
+            SELECTORS.totalTvl,
+            "Unavailable"
+        );
+
+        setText(
+            SELECTORS.totalPools,
+            "1 configured"
+        );
+
+        setText(
+            SELECTORS.tradingVolume,
+            "Not indexed"
+        );
+
+        setText(
+            SELECTORS.activeProviders,
+            "Not indexed"
+        );
+
+        const information = getElement(
+            SELECTORS.poolList
+        )?.querySelector(".pool-information");
+
+        if (information) {
+            information.textContent =
+                `Pool is configured, but live reserve data could not be verified: ${error?.message || String(error)}`;
+        }
+
+    } finally {
+        state.refreshInProgress = false;
+    }
+}
+
+// ============================================================
+// AUTOMATIC STATISTICS REFRESH
+// ============================================================
+
+function startStatisticsRefresh() {
+    const interval = Number(
+        state.config?.liquidity?.refreshInterval || 60000
+    );
+
+    if (
+        !Number.isFinite(interval) ||
+        interval < 10000
+    ) {
+        throw new Error(
+            "Invalid liquidity statistics refresh interval."
+        );
+    }
+
+    if (state.refreshTimer !== null) {
+        window.clearInterval(state.refreshTimer);
+    }
+
+    state.refreshTimer = window.setInterval(
+        refreshPoolStatistics,
+        interval
+    );
 }
 
 // ============================================================
@@ -436,7 +799,8 @@ function renderPool() {
         return;
     }
 
-    const feePercentage = (pool.fee / 10000).toFixed(4);
+    const feePercentage =
+        (pool.fee / 10000).toFixed(4);
 
     const card = document.createElement("article");
     card.className = "pool-card";
@@ -478,7 +842,7 @@ function renderPool() {
     information.className = "pool-information";
 
     information.textContent =
-        "Live reserves, TVL, trading volume, and provider data are not available yet.";
+        "Loading on-chain reserve data. Trading volume and provider indexing are not available yet.";
 
     container.replaceChildren(card, information);
     setPoolLoading(false);
@@ -548,7 +912,8 @@ function renderWallet(snapshot) {
     );
 
     if (networkStatus) {
-        networkStatus.textContent = "Wrong Network";
+        networkStatus.textContent =
+            "Wrong Network";
     }
 
     renderWrongNetworkPositions();
@@ -724,7 +1089,10 @@ function initializeEventListeners() {
 // ============================================================
 
 async function initializeApplication() {
-    if (state.initialized || state.initializing) {
+    if (
+        state.initialized ||
+        state.initializing
+    ) {
         return;
     }
 
@@ -754,7 +1122,12 @@ async function initializeApplication() {
 
         loadPoolConfiguration();
 
+        await initializeLiquidityReader();
+
         renderPool();
+
+        await refreshPoolStatistics();
+        startStatisticsRefresh();
 
         initializeWallet();
         initializeEventListeners();
@@ -813,6 +1186,11 @@ function cleanupApplication() {
     if (typeof state.unsubscribeWallet === "function") {
         state.unsubscribeWallet();
         state.unsubscribeWallet = null;
+    }
+
+    if (state.refreshTimer !== null) {
+        window.clearInterval(state.refreshTimer);
+        state.refreshTimer = null;
     }
 }
 
