@@ -193,7 +193,7 @@ export function initializeSharedLayout() {
             typeof app?.websiteUrl !== "string" ||
             typeof app?.appUrl !== "string" ||
             typeof app?.liquidityUrl !== "string" ||
-            typeof app?.docsUrl !== "string" ||
+            typeof app?.stakingUrl !== "string" ||
             typeof social?.telegram !== "string"
         ) {
             throw new Error(
@@ -208,14 +208,7 @@ export function initializeSharedLayout() {
         }
 
         mountHeader(header, {
-            brandLabel: "josjis",
-            brandHref: app.websiteUrl,
-            links: [
-                { label: "Website", href: app.websiteUrl },
-                { label: "Dashboard", href: app.appUrl },
-                { label: "Liquidity", href: app.liquidityUrl },
-                { label: "Documentation", href: app.docsUrl }
-            ]
+            mode: "liquidity"
         });
 
         mountFooter(footer, {
