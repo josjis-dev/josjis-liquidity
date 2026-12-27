@@ -180,14 +180,6 @@ export function initializeSharedLayout() {
     initializationPromise = (async () => {
         const { header, footer } = getLayoutTargets();
 
-        const [
-            { createHeader },
-            { createFooter }
-        ] = await Promise.all([
-            import("https://code.josjis.dev/components/header.js"),
-            import("https://code.josjis.dev/components/footer.js")
-        ]);
-
         mountHeader(header, {
             brandLabel: "josjis",
             brandHref: "https://josjis.dev/",
