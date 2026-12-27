@@ -6,6 +6,11 @@ import {
     mountFooter
 } from "https://code.josjis.dev/components/footer.js";
 
+import {
+    configReady,
+    getConfig
+} from "https://code.josjis.dev/config/config-loader.js";
+
 const SELECTORS = Object.freeze({
     header: "#site-header",
     footer: "#site-footer",
@@ -178,42 +183,65 @@ export function initializeSharedLayout() {
     }
 
     initializationPromise = (async () => {
+        await configReady;
+
+        const config = getConfig();
+        const app = config.app;
+        const social = config.social;
+        const iconUrl = config.appKit?.metadata?.icons?.[0];
         const { header, footer } = getLayoutTargets();
+
+        if (
+            typeof app?.websiteUrl !== "string" ||
+            typeof app?.docsUrl !== "string" ||
+            typeof app?.liquidityUrl !== "string" ||
+            typeof social?.telegram !== "string"
+        ) {
+            throw new Error(
+                "Central navigation configuration is incomplete."
+            );
+        }
+
+        const favicon = document.querySelector('link[rel="icon"]');
+
+        if (favicon && typeof iconUrl === "string") {
+            favicon.href = iconUrl;
+        }
 
         mountHeader(header, {
             brandLabel: "josjis",
-            brandHref: "https://josjis.dev/",
+            brandHref: app.websiteUrl,
             links: [
                 {
                     label: "Website",
-                    href: "https://josjis.dev/"
+                    href: app.websiteUrl
                 },
                 {
                     label: "Docs",
-                    href: "https://docs.josjis.dev/"
+                    href: app.docsUrl
                 },
                 {
                     label: "Liquidity",
-                    href: "https://liquidity.josjis.dev/"
+                    href: app.liquidityUrl
                 }
             ]
         });
 
         mountFooter(footer, {
             brandLabel: "josjis",
-            description: "One token. One community. Many possibilities.",
+            description: app.tagline || "One token. One community. Many possibilities.",
             links: [
                 {
                     label: "Website",
-                    href: "https://josjis.dev/"
+                    href: app.websiteUrl
                 },
                 {
                     label: "Documentation",
-                    href: "https://docs.josjis.dev/"
+                    href: app.docsUrl
                 },
                 {
                     label: "Telegram",
-                    href: "https://t.me/josjis_token",
+                    href: social.telegram,
                     external: true
                 }
             ]
