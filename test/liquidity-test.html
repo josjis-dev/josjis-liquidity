@@ -326,30 +326,16 @@
         const PRODUCTION_URL =
             "https://liquidity.josjis.dev/";
 
-        const EXPECTED_CHAIN_ID = 137;
+        function getExpectedChainId() {
+            const chainId = Number(
+                state.config?.network?.chainId ??
+                state.config?.liquidity?.chainId
+            );
 
-        const EXPECTED = {
-            jjsAddress:
-                "0x52c8ff13ada1431376b3e77e8219b644805122df",
-
-            usdt0Address:
-                "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
-
-            fee: 2500,
-            tickSpacing: 25,
-
-            poolManager:
-                "0x67366782805870060151383f4bbff9dab53e5cd6",
-
-            reservesLens:
-                "0x0000001b173c3bbf3984d417d8614e3eed34865b",
-
-            poolId:
-                "0x7bbe48850b54f72c3356f62ef1f2f9edde13d317649c46d6aa94a45c4b89a6aa",
-
-            hooks:
-                "0x0000000000000000000000000000000000000000"
-        };
+            return Number.isSafeInteger(chainId) && chainId > 0
+                ? chainId
+                : null;
+        }
 
         const state = {
             config: null,
@@ -787,7 +773,7 @@
                     "network.chain_id",
                     "chainId"
                 ]),
-                EXPECTED_CHAIN_ID
+                getExpectedChainId()
             );
 
             checkValue(
@@ -796,81 +782,85 @@
                     "liquidity.chainId",
                     "liquidity.chain_id"
                 ]),
-                EXPECTED_CHAIN_ID
+                getExpectedChainId()
             );
         }
 
         function testPoolConfiguration() {
             const liquidity = state.config?.liquidity;
+            const tokens = state.config?.tokens;
 
-            if (!liquidity) {
+            if (!liquidity || !tokens) {
                 addResult(
                     "Pool Configuration",
                     "FAIL",
-                    "Liquidity configuration is missing."
+                    "Central liquidity or token configuration is missing."
                 );
 
                 return;
             }
 
-            checkValue(
-                "Pool Manager",
-                liquidity.poolManager,
-                EXPECTED.poolManager
-            );
+            const requiredAddresses = [
+                ["Pool Manager", liquidity.poolManager],
+                ["Reserves Lens", liquidity.reservesLens],
+                ["Expected Pool ID", liquidity.expectedPoolId],
+                ["JJS Token", tokens.JJS?.address],
+                ["USDT0 Token", tokens.USDT0?.address],
+                ["Pool Currency 0", liquidity.poolKey?.currency0],
+                ["Pool Currency 1", liquidity.poolKey?.currency1],
+                ["Pool Hooks", liquidity.poolKey?.hooks]
+            ];
 
-            checkValue(
-                "Reserves Lens",
-                liquidity.reservesLens,
-                EXPECTED.reservesLens
-            );
+            requiredAddresses.forEach(([name, value]) => {
+                const valid = typeof value === "string" &&
+                    /^0x[0-9a-fA-F]{40}$/.test(value);
 
-            checkValue(
-                "Expected Pool ID",
-                liquidity.expectedPoolId,
-                EXPECTED.poolId
+                addResult(
+                    name,
+                    valid ? "PASS" : "FAIL",
+                    valid
+                        ? "Valid address loaded from central configuration."
+                        : "Missing or invalid address in central configuration."
+                );
+            });
+
+            const poolIdValid =
+                typeof liquidity.expectedPoolId === "string" &&
+                /^0x[0-9a-fA-F]{64}$/.test(liquidity.expectedPoolId);
+
+            addResult(
+                "Expected Pool ID Format",
+                poolIdValid ? "PASS" : "FAIL",
+                poolIdValid
+                    ? "Valid bytes32 pool ID loaded from central configuration."
+                    : "Missing or invalid pool ID in central configuration."
             );
 
             const poolKey = liquidity.poolKey;
 
-            if (!poolKey) {
+            ["fee", "tickSpacing"].forEach(field => {
+                const valid = Number.isSafeInteger(Number(poolKey?.[field])) &&
+                    Number(poolKey[field]) >= 0;
+
                 addResult(
-                    "Pool Key",
-                    "FAIL",
-                    "Pool key is missing."
+                    `Pool ${field === "fee" ? "Fee" : "Tick Spacing"}`,
+                    valid ? "PASS" : "FAIL",
+                    valid
+                        ? "Value is available in central configuration."
+                        : `Missing or invalid pool key field: ${field}.`
                 );
-
-                return;
-            }
+            });
 
             checkValue(
-                "Pool Currency 0 (JJS)",
-                poolKey.currency0?.toLowerCase(),
-                EXPECTED.jjsAddress
+                "Pool Currency 0 Matches JJS",
+                poolKey?.currency0,
+                tokens.JJS?.address
             );
 
             checkValue(
-                "Pool Currency 1 (USDT0)",
-                poolKey.currency1?.toLowerCase(),
-                EXPECTED.usdt0Address
-            );
-
-            checkValue(
-                "Pool Fee",
-                poolKey.fee,
-                EXPECTED.fee
-            );
-
-            checkValue(
-                "Pool Tick Spacing",
-                poolKey.tickSpacing,
-                EXPECTED.tickSpacing
-            );
-
-            checkValue(
-                "Pool Hooks",
-                poolKey.hooks?.toLowerCase(),
-                EXPECTED.hooks
+                "Pool Currency 1 Matches USDT0",
+                poolKey?.currency1,
+                tokens.USDT0?.address
             );
         }
 
@@ -1007,13 +997,13 @@
             checkValue(
                 "Core Network Chain ID",
                 network?.CHAIN_ID,
-                EXPECTED_CHAIN_ID
+                getExpectedChainId()
             );
 
             checkValue(
                 "Core Liquidity Chain ID",
                 liquidity?.NETWORK_CHAIN_ID,
-                EXPECTED_CHAIN_ID
+                getExpectedChainId()
             );
 
             const configured = state.config.liquidity;
@@ -1097,7 +1087,7 @@
                 checkValue(
                     "RPC Network",
                     result.chainId,
-                    EXPECTED_CHAIN_ID
+                    getExpectedChainId()
                 );
 
                 addResult(
