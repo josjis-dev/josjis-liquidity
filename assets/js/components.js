@@ -164,11 +164,26 @@ function getLayoutTargets() {
 }
 
 function validateSharedComponents(header, footer) {
-    if (!header.querySelector(".jj-site-header")) {
+    const headerRoot = header.querySelector(".jj-site-header");
+    const navigation = headerRoot?.querySelector(".jj-main-navigation");
+    const menuToggle = headerRoot?.querySelector(".jj-menu-toggle");
+    const footerRoot = footer.querySelector(".jj-site-footer");
+
+    if (!headerRoot) {
         throw new Error("Central header component was not mounted correctly.");
     }
 
-    if (!footer.querySelector(".jj-site-footer")) {
+    if (
+        headerRoot.dataset.headerMode !== "liquidity" ||
+        !navigation ||
+        !menuToggle
+    ) {
+        throw new Error(
+            "Central Liquidity navigation or mobile menu is incomplete."
+        );
+    }
+
+    if (!footerRoot) {
         throw new Error("Central footer component was not mounted correctly.");
     }
 
@@ -190,14 +205,17 @@ export function initializeSharedLayout() {
         const { header, footer } = getLayoutTargets();
 
         if (
-            typeof app?.websiteUrl !== "string" ||
-            typeof app?.appUrl !== "string" ||
-            typeof app?.liquidityUrl !== "string" ||
-            typeof app?.stakingUrl !== "string" ||
+            !app ||
+            typeof app !== "object" ||
+            typeof app.websiteUrl !== "string" ||
+            typeof app.appUrl !== "string" ||
+            typeof app.stakingUrl !== "string" ||
+            typeof app.liquidityUrl !== "string" ||
+            typeof app.docsUrl !== "string" ||
             typeof social?.telegram !== "string"
         ) {
             throw new Error(
-                "Central navigation configuration is incomplete."
+                "Central navigation or footer configuration is incomplete."
             );
         }
 
