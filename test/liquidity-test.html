@@ -310,22 +310,18 @@
         const DIAGNOSTIC_VERSION = "1.4.0";
 
         const CONFIG_URL =
-            "https://josjis.dev/config/config-loader.js";
+            "https://code.josjis.dev/config/config-loader.js";
 
         const REGISTRY_URL =
-            "https://josjis.dev/assets/js/core/public/registry.js";
+            "https://code.josjis.dev/core/public/registry.js";
 
         const RPC_URL =
-            "https://josjis.dev/assets/js/core/public/rpc.js";
+            "https://code.josjis.dev/core/public/rpc.js";
 
         const WALLET_URL =
-            "https://josjis.dev/assets/js/core/public/wallet.js";
+            "https://code.josjis.dev/core/public/wallet.js";
 
-        const HEADER_URL =
-            "https://josjis.dev/assets/js/header.js";
-
-        const FOOTER_URL =
-            "https://josjis.dev/assets/js/footer.js";
+        const COMPONENTS_URL = "../assets/js/components.js";
 
         const PRODUCTION_URL =
             "https://liquidity.josjis.dev/";
@@ -1422,16 +1418,17 @@
 
         async function testSharedComponents() {
             try {
-                await Promise.all([
-                    import(HEADER_URL),
-                    import(FOOTER_URL)
-                ]);
+                const components = await import(COMPONENTS_URL);
 
-                const [header, footer] =
-                    await Promise.all([
-                        waitForElement("#josjis-shared-header"),
-                        waitForElement("#josjis-shared-footer")
-                    ]);
+                await components.initializeComponents();
+
+                const header = document.querySelector(
+                    "#site-header .jj-site-header"
+                );
+
+                const footer = document.querySelector(
+                    "#site-footer .jj-site-footer"
+                );
 
                 state.headerLoaded = Boolean(header);
                 state.footerLoaded = Boolean(footer);
@@ -1440,37 +1437,17 @@
                     "Shared Header",
                     header ? "PASS" : "FAIL",
                     header
-                        ? "Central header rendered."
-                        : "Header did not render."
+                        ? "Central josjis-code header rendered."
+                        : "Central header was not mounted."
                 );
 
                 addResult(
                     "Shared Footer",
                     footer ? "PASS" : "FAIL",
                     footer
-                        ? "Central footer rendered."
-                        : "Footer did not render."
+                        ? "Central josjis-code footer rendered."
+                        : "Central footer was not mounted."
                 );
-
-                if (header) {
-                    addResult(
-                        "Header Layout",
-                        header.querySelector(".site-header")
-                            ? "PASS"
-                            : "WARNING",
-                        "Checked central header layout."
-                    );
-                }
-
-                if (footer) {
-                    addResult(
-                        "Footer Layout",
-                        footer.querySelector(".site-footer")
-                            ? "PASS"
-                            : "WARNING",
-                        "Checked central footer layout."
-                    );
-                }
 
             } catch (error) {
                 addResult(

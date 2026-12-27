@@ -1,19 +1,18 @@
+import {
+    mountHeader
+} from "https://code.josjis.dev/components/header.js";
 
-const COMPONENTS = Object.freeze({
-    headerUrl: "https://josjis.dev/assets/js/header.js",
-    footerUrl: "https://josjis.dev/assets/js/footer.js"
-});
+import {
+    mountFooter
+} from "https://code.josjis.dev/components/footer.js";
 
 const SELECTORS = Object.freeze({
     header: "#site-header",
     footer: "#site-footer",
-    notifications: "#app-notifications",
-    renderedHeader: "#josjis-shared-header",
-    renderedFooter: "#josjis-shared-footer"
+    notifications: "#app-notifications"
 });
 
 const SETTINGS = Object.freeze({
-    renderTimeout: 20000,
     notificationDuration: 4500,
     maximumNotifications: 5
 });
@@ -26,10 +25,6 @@ const NOTIFICATION_TYPES = Object.freeze([
 ]);
 
 let initializationPromise = null;
-
-// ============================================================
-// HTML UTILITIES
-// ============================================================
 
 export function escapeHTML(value) {
     return String(value ?? "").replace(
@@ -44,10 +39,6 @@ export function escapeHTML(value) {
     );
 }
 
-// ============================================================
-// NOTIFICATION CONTAINER
-// ============================================================
-
 function getNotificationContainer() {
     let container = document.querySelector(
         SELECTORS.notifications
@@ -55,22 +46,15 @@ function getNotificationContainer() {
 
     if (!container) {
         container = document.createElement("div");
-
         container.id = "app-notifications";
         container.className = "notification-container";
-
         container.setAttribute("aria-live", "polite");
         container.setAttribute("aria-atomic", "false");
-
         document.body.appendChild(container);
     }
 
     return container;
 }
-
-// ============================================================
-// NOTIFICATIONS
-// ============================================================
 
 export function notify(message, type = "info") {
     const container = getNotificationContainer();
@@ -80,7 +64,6 @@ export function notify(message, type = "info") {
         : "info";
 
     const notification = document.createElement("div");
-
     notification.className =
         `notification notification-${notificationType}`;
 
@@ -124,7 +107,6 @@ export function notify(message, type = "info") {
         if (timeoutId !== null) {
             window.clearTimeout(timeoutId);
             timeoutId = null;
-
             remainingTime -= Date.now() - startedAt;
         }
     }
@@ -142,32 +124,16 @@ export function notify(message, type = "info") {
         }
 
         startedAt = Date.now();
-
         timeoutId = window.setTimeout(
             removeNotification,
             remainingTime
         );
     }
 
-    notification.addEventListener(
-        "mouseenter",
-        pauseNotification
-    );
-
-    notification.addEventListener(
-        "mouseleave",
-        resumeNotification
-    );
-
-    notification.addEventListener(
-        "focusin",
-        pauseNotification
-    );
-
-    notification.addEventListener(
-        "focusout",
-        resumeNotification
-    );
+    notification.addEventListener("mouseenter", pauseNotification);
+    notification.addEventListener("mouseleave", resumeNotification);
+    notification.addEventListener("focusin", pauseNotification);
+    notification.addEventListener("focusout", resumeNotification);
 
     timeoutId = window.setTimeout(
         removeNotification,
@@ -177,109 +143,34 @@ export function notify(message, type = "info") {
     return notification;
 }
 
-// ============================================================
-// WAIT FOR ELEMENT
-// ============================================================
-
-function waitForElement(
-    selector,
-    timeout = SETTINGS.renderTimeout
-) {
-    const existingElement = document.querySelector(selector);
-
-    if (existingElement) {
-        return Promise.resolve(existingElement);
-    }
-
-    return new Promise((resolve, reject) => {
-        let completed = false;
-
-        const observer = new MutationObserver(() => {
-            const element = document.querySelector(selector);
-
-            if (element) {
-                finish(resolve, element);
-            }
-        });
-
-        const timeoutId = window.setTimeout(() => {
-            finish(
-                reject,
-                new Error(
-                    `Shared component rendering timed out: ${selector}`
-                )
-            );
-        }, timeout);
-
-        function finish(callback, value) {
-            if (completed) {
-                return;
-            }
-
-            completed = true;
-
-            observer.disconnect();
-            window.clearTimeout(timeoutId);
-
-            callback(value);
-        }
-
-        observer.observe(document.documentElement, {
-            childList: true,
-            subtree: true
-        });
-
-        const element = document.querySelector(selector);
-
-        if (element) {
-            finish(resolve, element);
-        }
-    });
-}
-
-// ============================================================
-// LAYOUT TARGETS
-// ============================================================
-
 function getLayoutTargets() {
     const header = document.querySelector(SELECTORS.header);
     const footer = document.querySelector(SELECTORS.footer);
 
     if (!header || !footer) {
         throw new Error(
-            "Shared header or footer container is missing from index.html."
+            "Shared header or footer container is missing from the page."
         );
     }
 
-    return {
-        header,
-        footer
-    };
+    return { header, footer };
 }
 
-// ============================================================
-// VALIDATE SHARED COMPONENTS
-// ============================================================
-
 function validateSharedComponents(header, footer) {
-    if (!header.querySelector(".site-header")) {
+    if (!header.querySelector(".jj-site-header")) {
         throw new Error(
-            "Central header markup was not rendered correctly."
+            "Central header component was not mounted correctly."
         );
     }
 
-    if (!footer.querySelector(".site-footer")) {
+    if (!footer.querySelector(".jj-site-footer")) {
         throw new Error(
-            "Central footer markup was not rendered correctly."
+            "Central footer component was not mounted correctly."
         );
     }
 
     return true;
 }
-
-// ============================================================
-// INITIALIZE SHARED LAYOUT
-// ============================================================
 
 export function initializeSharedLayout() {
     if (initializationPromise) {
@@ -287,30 +178,56 @@ export function initializeSharedLayout() {
     }
 
     initializationPromise = (async () => {
-        const targets = getLayoutTargets();
+        const { header, footer } = getLayoutTargets();
 
-        targets.header.setAttribute(
-            "data-josjis-header",
-            ""
-        );
-
-        targets.footer.setAttribute(
-            "data-josjis-footer",
-            ""
-        );
-
-        await Promise.all([
-            import(COMPONENTS.headerUrl),
-            import(COMPONENTS.footerUrl)
+        const [
+            { createHeader },
+            { createFooter }
+        ] = await Promise.all([
+            import("https://code.josjis.dev/components/header.js"),
+            import("https://code.josjis.dev/components/footer.js")
         ]);
 
-        const [header, footer] = await Promise.all([
-            waitForElement(SELECTORS.renderedHeader),
-            waitForElement(SELECTORS.renderedFooter)
-        ]);
+        mountHeader(header, {
+            brandLabel: "josjis",
+            brandHref: "https://josjis.dev/",
+            links: [
+                {
+                    label: "Website",
+                    href: "https://josjis.dev/"
+                },
+                {
+                    label: "Docs",
+                    href: "https://docs.josjis.dev/"
+                },
+                {
+                    label: "Liquidity",
+                    href: "https://liquidity.josjis.dev/"
+                }
+            ]
+        });
+
+        mountFooter(footer, {
+            brandLabel: "josjis",
+            description: "One token. One community. Many possibilities.",
+            links: [
+                {
+                    label: "Website",
+                    href: "https://josjis.dev/"
+                },
+                {
+                    label: "Documentation",
+                    href: "https://docs.josjis.dev/"
+                },
+                {
+                    label: "Telegram",
+                    href: "https://t.me/josjis_token",
+                    external: true
+                }
+            ]
+        });
 
         validateSharedComponents(header, footer);
-
         return true;
     })().catch(error => {
         initializationPromise = null;
@@ -331,10 +248,6 @@ export function initializeSharedLayout() {
     return initializationPromise;
 }
 
-// ============================================================
-// INITIALIZE COMPONENTS
-// ============================================================
-
 export async function initializeComponents() {
     await initializeSharedLayout();
 
@@ -344,10 +257,6 @@ export async function initializeComponents() {
 
     return true;
 }
-
-// ============================================================
-// PUBLIC API
-// ============================================================
 
 const publicAPI = Object.freeze({
     escapeHTML,

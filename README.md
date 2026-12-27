@@ -96,14 +96,14 @@ The application integrates with the centralized josjis infrastructure.
 
 | Component | Source |
 |---|---|
-| Configuration Loader | https://josjis.dev/config/config-loader.js |
-| Central Configuration | https://josjis.dev/config/app-config.json |
-| Registry Module | https://josjis.dev/assets/js/core/public/registry.js |
-| RPC Module | https://josjis.dev/assets/js/core/public/rpc.js |
-| Wallet Module | https://josjis.dev/assets/js/core/public/wallet.js |
-| Shared Header | https://josjis.dev/assets/js/header.js |
-| Shared Footer | https://josjis.dev/assets/js/footer.js |
-| Shared Layout Styles | https://josjis.dev/assets/css/shared-layout.css |
+| Configuration Loader | https://code.josjis.dev/config/config-loader.js |
+| Central Configuration | https://code.josjis.dev/config/app-config.json |
+| Registry Module | https://code.josjis.dev/core/public/registry.js |
+| RPC Module | https://code.josjis.dev/core/public/rpc.js |
+| Wallet Module | https://code.josjis.dev/core/public/wallet.js |
+| Shared Header | https://code.josjis.dev/components/header.js |
+| Shared Footer | https://code.josjis.dev/components/footer.js |
+| Shared Layout Styles | https://code.josjis.dev/css/shared-layout.css |
 
 ### Integration Principles
 
@@ -146,7 +146,7 @@ josjis-liquidity/
 | `assets/js/liquidity.js` | Liquidity application initialization, pool validation, reserve reading, statistics, and wallet integration |
 | `assets/js/components.js` | Shared layout and notification integration |
 | `assets/css/liquidity.css` | Liquidity application styling |
-| `assets/css/shared-layout.css` | Shared header and footer styling |
+| `https://code.josjis.dev/css/shared-layout.css` | Central shared header and footer styling |
 | `test/liquidity-test.html` | Integration and diagnostic testing |
 | `CNAME` | Custom domain configuration |
 | `tree.txt` | Repository structure |
