@@ -1419,6 +1419,14 @@
                 const footer = document.querySelector(
                     "#site-footer .jj-site-footer"
                 );
+                const navigation = header?.querySelector(
+                    ".jj-main-navigation"
+                );
+                const menuToggle = header?.querySelector(
+                    ".jj-menu-toggle"
+                );
+                const correctMode =
+                    header?.dataset.headerMode === "liquidity";
 
                 state.headerLoaded = Boolean(header);
                 state.footerLoaded = Boolean(footer);
@@ -1429,6 +1437,22 @@
                     header
                         ? "Central josjis-code header rendered."
                         : "Central header was not mounted."
+                );
+
+                addResult(
+                    "Liquidity Navigation",
+                    correctMode && navigation ? "PASS" : "FAIL",
+                    correctMode && navigation
+                        ? "Liquidity navigation mode and menu links rendered."
+                        : "Liquidity navigation mode or menu links are missing."
+                );
+
+                addResult(
+                    "Mobile Navigation Toggle",
+                    menuToggle ? "PASS" : "FAIL",
+                    menuToggle
+                        ? "Central mobile navigation toggle rendered."
+                        : "Central mobile navigation toggle is missing."
                 );
 
                 addResult(

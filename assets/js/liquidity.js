@@ -180,10 +180,18 @@ function validateConfiguration(config) {
     }
 
     const chainId = Number(config.network?.chainId);
+    const defaultChainId = Number(config.app?.defaultChainId);
 
-    if (chainId !== 137) {
+    if (
+        !Number.isSafeInteger(chainId) ||
+        chainId <= 0 ||
+        (
+            Number.isSafeInteger(defaultChainId) &&
+            defaultChainId !== chainId
+        )
+    ) {
         throw new Error(
-            "The Liquidity Center currently supports Polygon Mainnet only."
+            "The configured application network is invalid or inconsistent."
         );
     }
 
@@ -628,7 +636,7 @@ async function requestPoolReserves() {
             Number(state.config.liquidity.chainId)
         ) {
             throw new Error(
-                "Wrong network. Polygon Mainnet is required."
+                `Wrong network. ${state.config.network?.name || "Configured network"} is required.`
             );
         }
 
