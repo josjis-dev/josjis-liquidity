@@ -148,7 +148,7 @@ function getLayoutTargets() {
 
     if (!footer) {
         throw new Error(
-            "Shared header or footer container is missing from the page."
+            "Shared footer container is missing from the page."
         );
     }
 
