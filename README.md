@@ -147,7 +147,7 @@ josjis-liquidity/
 | `assets/js/components.js` | Shared layout and notification integration |
 | `assets/css/liquidity.css` | Liquidity application styling |
 | `https://code.josjis.dev/css/shared-layout.css` | Central shared header and footer styling |
-| `config/config-loader.js` | Central navigation, social links, and favicon configuration |
+| `https://code.josjis.dev/config/config-loader.js` | Central navigation, social links, and favicon configuration |
 | `test/liquidity-test.html` | Integration and diagnostic testing |
 | `CNAME` | Custom domain configuration |
 | `tree.txt` | Repository structure |
