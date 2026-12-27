@@ -6,7 +6,7 @@
 ├── README.md
 ├── assets
 │   ├── css
-│   │   ├── liquidity.css
+│   │   └── liquidity.css
 │   └── js
 │       ├── components.js
 │       └── liquidity.js
