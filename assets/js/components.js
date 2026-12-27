@@ -1,4 +1,8 @@
 import {
+    mountHeader
+} from "https://code.josjis.dev/components/header.js";
+
+import {
     mountFooter
 } from "https://code.josjis.dev/components/footer.js";
 
@@ -8,6 +12,7 @@ import {
 } from "https://code.josjis.dev/config/config-loader.js";
 
 const SELECTORS = Object.freeze({
+    header: "#site-header",
     footer: "#site-footer",
     notifications: "#app-notifications"
 });
@@ -144,22 +149,27 @@ export function notify(message, type = "info") {
 }
 
 function getLayoutTargets() {
+    const header = document.querySelector(SELECTORS.header);
     const footer = document.querySelector(SELECTORS.footer);
 
-    if (!footer) {
-        throw new Error(
-            "Shared footer container is missing from the page."
-        );
+    if (!header) {
+        throw new Error("Shared header container is missing from the page.");
     }
 
-    return { footer };
+    if (!footer) {
+        throw new Error("Shared footer container is missing from the page.");
+    }
+
+    return { header, footer };
 }
 
-function validateSharedComponents(footer) {
+function validateSharedComponents(header, footer) {
+    if (!header.querySelector(".jj-site-header")) {
+        throw new Error("Central header component was not mounted correctly.");
+    }
+
     if (!footer.querySelector(".jj-site-footer")) {
-        throw new Error(
-            "Central footer component was not mounted correctly."
-        );
+        throw new Error("Central footer component was not mounted correctly.");
     }
 
     return true;
@@ -177,10 +187,12 @@ export function initializeSharedLayout() {
         const app = config.app;
         const social = config.social;
         const iconUrl = config.appKit?.metadata?.icons?.[0];
-        const { footer } = getLayoutTargets();
+        const { header, footer } = getLayoutTargets();
 
         if (
             typeof app?.websiteUrl !== "string" ||
+            typeof app?.appUrl !== "string" ||
+            typeof app?.liquidityUrl !== "string" ||
             typeof app?.docsUrl !== "string" ||
             typeof social?.telegram !== "string"
         ) {
@@ -194,6 +206,17 @@ export function initializeSharedLayout() {
         if (favicon && typeof iconUrl === "string") {
             favicon.href = iconUrl;
         }
+
+        mountHeader(header, {
+            brandLabel: "josjis",
+            brandHref: app.websiteUrl,
+            links: [
+                { label: "Website", href: app.websiteUrl },
+                { label: "Dashboard", href: app.appUrl },
+                { label: "Liquidity", href: app.liquidityUrl },
+                { label: "Documentation", href: app.docsUrl }
+            ]
+        });
 
         mountFooter(footer, {
             brandLabel: "josjis",
@@ -215,7 +238,7 @@ export function initializeSharedLayout() {
             ]
         });
 
-        validateSharedComponents(footer);
+        validateSharedComponents(header, footer);
         return true;
     })().catch(error => {
         initializationPromise = null;
@@ -226,7 +249,7 @@ export function initializeSharedLayout() {
         );
 
         notify(
-            "Unable to load the shared website header or footer.",
+            `Unable to initialize shared layout: ${error.message}`,
             "error"
         );
 
