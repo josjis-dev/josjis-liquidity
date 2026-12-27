@@ -104,6 +104,7 @@ The application integrates with the centralized josjis infrastructure.
 | Shared Header | https://code.josjis.dev/components/header.js |
 | Shared Footer | https://code.josjis.dev/components/footer.js |
 | Shared Layout Styles | https://code.josjis.dev/css/shared-layout.css |
+| Central Navigation and Favicon Configuration | `config.app`, `config.social`, and `config.appKit.metadata.icons` from the central configuration |
 
 ### Integration Principles
 
@@ -125,8 +126,7 @@ josjis-liquidity/
 │       └── update-tree.yml
 ├── assets/
 │   ├── css/
-│   │   ├── liquidity.css
-│   │   └── shared-layout.css
+│   │   └── liquidity.css
 │   └── js/
 │       ├── liquidity.js
 │       └── components.js
@@ -147,6 +147,7 @@ josjis-liquidity/
 | `assets/js/components.js` | Shared layout and notification integration |
 | `assets/css/liquidity.css` | Liquidity application styling |
 | `https://code.josjis.dev/css/shared-layout.css` | Central shared header and footer styling |
+| `config/config-loader.js` | Central navigation, social links, and favicon configuration |
 | `test/liquidity-test.html` | Integration and diagnostic testing |
 | `CNAME` | Custom domain configuration |
 | `tree.txt` | Repository structure |
