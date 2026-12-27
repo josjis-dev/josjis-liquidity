@@ -1,8 +1,4 @@
 import {
-    mountHeader
-} from "https://code.josjis.dev/components/header.js";
-
-import {
     mountFooter
 } from "https://code.josjis.dev/components/footer.js";
 
@@ -12,7 +8,6 @@ import {
 } from "https://code.josjis.dev/config/config-loader.js";
 
 const SELECTORS = Object.freeze({
-    header: "#site-header",
     footer: "#site-footer",
     notifications: "#app-notifications"
 });
@@ -149,25 +144,18 @@ export function notify(message, type = "info") {
 }
 
 function getLayoutTargets() {
-    const header = document.querySelector(SELECTORS.header);
     const footer = document.querySelector(SELECTORS.footer);
 
-    if (!header || !footer) {
+    if (!footer) {
         throw new Error(
             "Shared header or footer container is missing from the page."
         );
     }
 
-    return { header, footer };
+    return { footer };
 }
 
-function validateSharedComponents(header, footer) {
-    if (!header.querySelector(".jj-site-header")) {
-        throw new Error(
-            "Central header component was not mounted correctly."
-        );
-    }
-
+function validateSharedComponents(footer) {
     if (!footer.querySelector(".jj-site-footer")) {
         throw new Error(
             "Central footer component was not mounted correctly."
@@ -189,12 +177,11 @@ export function initializeSharedLayout() {
         const app = config.app;
         const social = config.social;
         const iconUrl = config.appKit?.metadata?.icons?.[0];
-        const { header, footer } = getLayoutTargets();
+        const { footer } = getLayoutTargets();
 
         if (
             typeof app?.websiteUrl !== "string" ||
             typeof app?.docsUrl !== "string" ||
-            typeof app?.liquidityUrl !== "string" ||
             typeof social?.telegram !== "string"
         ) {
             throw new Error(
@@ -207,25 +194,6 @@ export function initializeSharedLayout() {
         if (favicon && typeof iconUrl === "string") {
             favicon.href = iconUrl;
         }
-
-        mountHeader(header, {
-            brandLabel: "josjis",
-            brandHref: app.websiteUrl,
-            links: [
-                {
-                    label: "Website",
-                    href: app.websiteUrl
-                },
-                {
-                    label: "Docs",
-                    href: app.docsUrl
-                },
-                {
-                    label: "Liquidity",
-                    href: app.liquidityUrl
-                }
-            ]
-        });
 
         mountFooter(footer, {
             brandLabel: "josjis",
@@ -247,7 +215,7 @@ export function initializeSharedLayout() {
             ]
         });
 
-        validateSharedComponents(header, footer);
+        validateSharedComponents(footer);
         return true;
     })().catch(error => {
         initializationPromise = null;
