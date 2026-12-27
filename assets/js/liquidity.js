@@ -2,19 +2,19 @@
 import {
     configReady,
     getConfig
-} from "https://josjis.dev/config/config-loader.js";
+} from "https://code.josjis.dev/config/config-loader.js";
 
 import {
     Registry
-} from "https://josjis.dev/assets/js/core/public/registry.js";
+} from "https://code.josjis.dev/core/public/registry.js";
 
 import {
     RPC
-} from "https://josjis.dev/assets/js/core/public/rpc.js";
+} from "https://code.josjis.dev/core/public/rpc.js";
 
 import {
     Wallet
-} from "https://josjis.dev/assets/js/core/public/wallet.js";
+} from "https://code.josjis.dev/core/public/wallet.js";
 
 import {
     initializeComponents,
