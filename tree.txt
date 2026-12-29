@@ -11,11 +11,13 @@
 │       ├── components.js
 │       ├── liquidity-math.js
 │       ├── liquidity-pool-status.js
+│       ├── liquidity-position-discovery.js
 │       └── liquidity.js
 ├── index.html
 └── test
     ├── liquidity-math-test.html
     ├── liquidity-pool-status-test.html
+    ├── liquidity-position-discovery-test.html
     └── liquidity-test.html
 
-7 directories, 12 files
+7 directories, 14 files
