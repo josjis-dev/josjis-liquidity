@@ -101,6 +101,7 @@ The application integrates with the centralized josjis infrastructure.
 | Registry Module | https://code.josjis.dev/core/public/registry.js |
 | RPC Module | https://code.josjis.dev/core/public/rpc.js |
 | Wallet Module | https://code.josjis.dev/core/public/wallet.js |
+| Transaction Module | https://code.josjis.dev/core/public/transaction.js |
 | Shared Header | https://code.josjis.dev/components/header.js |
 | Shared Footer | https://code.josjis.dev/components/footer.js |
 | Shared Layout Styles | https://code.josjis.dev/css/shared-layout.css |
@@ -110,7 +111,9 @@ The application integrates with the centralized josjis infrastructure.
 
 - Use the central configuration as the source of truth.
 - Import only the required Web3 Core public modules.
-- Use the shared wallet infrastructure.
+- Use the shared wallet infrastructure and unified AppKit provider subscription.
+- Register the AppKit EIP-1193 provider through the shared Core Transaction Manager.
+- Clear the shared transaction provider when AppKit reports that no wallet provider is active.
 - Use the centralized RPC infrastructure.
 - Reuse the central header and footer.
 - Avoid duplicating RPC configuration.
