@@ -12,7 +12,8 @@
 │       ├── liquidity-math.js
 │       ├── liquidity-pool-status.js
 │       ├── liquidity-position-discovery.js
-│       └── liquidity.js
+│       ├── liquidity.js
+│       └── wallet-bridge.js
 ├── index.html
 └── test
     ├── liquidity-math-test.html
@@ -20,4 +21,4 @@
     ├── liquidity-position-discovery-test.html
     └── liquidity-test.html
 
-7 directories, 14 files
+7 directories, 15 files
