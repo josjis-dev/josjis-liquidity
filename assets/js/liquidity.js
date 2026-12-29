@@ -30,6 +30,10 @@ import {
 } from "https://code.josjis.dev/core/public/wallet.js";
 
 import {
+    startCrossOriginWalletSync
+} from "./wallet-bridge.js";
+
+import {
     Transaction
 } from "https://code.josjis.dev/core/public/transaction.js";
 
@@ -1344,6 +1348,7 @@ async function initializeApplication() {
 
         initializeWalletProvider();
         initializeWallet();
+        startCrossOriginWalletSync();
         initializeEventListeners();
 
         state.initialized = true;
