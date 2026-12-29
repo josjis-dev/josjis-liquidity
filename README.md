@@ -228,6 +228,12 @@ The diagnostic page checks:
 
 The diagnostic page does not execute liquidity transactions.
 
+The deterministic liquidity math regression tests are available at:
+
+https://liquidity.josjis.dev/test/liquidity-math-test.html
+
+These tests cover sqrtPriceX96 conversion, token decimal adjustment, large integer inputs, and invalid input rejection.
+
 A successful diagnostic report confirms the tested integration checks only. It does not guarantee that adding or removing liquidity is operational.
 
 ## 9. Security Principles
