@@ -157,3 +157,17 @@ export async function discoverWalletPositions({
         positions
     };
 }
+export function isCurrentWalletPositionRequest({
+    requestId,
+    currentRequestId,
+    wallet,
+    requestedAddress
+}) {
+    return (
+        requestId === currentRequestId &&
+        wallet?.connected === true &&
+        wallet?.correctNetwork === true &&
+        normalizeAddress(wallet.address) !== "" &&
+        normalizeAddress(wallet.address) === normalizeAddress(requestedAddress)
+    );
+}
