@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquidity Pool Status Tests</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; }
+        .pass { color: #16803c; }
+        .fail { color: #c62828; }
+        li { margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <h1>Liquidity Pool Status Tests</h1>
+    <p>Deterministic tests for on-chain reserve status classification.</p>
+    <p id="summary">Running tests...</p>
+    <ol id="results"></ol>
+
+    <script type="module">
+        import { getPoolActivityStatus } from "../assets/js/liquidity-pool-status.js";
+
+        const cases = [
+            ["Missing data is unverified", null, "unverified"],
+            ["Empty object is unverified", {}, "unverified"],
+            ["Positive JJS reserves are active", { jjsAmount: 1, usdtAmount: 0 }, "active"],
+            ["Positive USDT0 reserves are active", { jjsAmount: 0, usdtAmount: 2 }, "active"],
+            ["Both positive reserves are active", { jjsAmount: 1, usdtAmount: 2 }, "active"],
+            ["Zero reserves are inactive", { jjsAmount: 0, usdtAmount: 0 }, "inactive"],
+            ["Negative reserves are unverified", { jjsAmount: -1, usdtAmount: 0 }, "unverified"],
+            ["Non-finite reserves are unverified", { jjsAmount: Infinity, usdtAmount: 0 }, "unverified"],
+            ["Numeric strings are accepted", { jjsAmount: "1.25", usdtAmount: "0" }, "active"]
+        ];
+
+        const results = document.querySelector("#results");
+        let passed = 0;
+
+        for (const [name, input, expected] of cases) {
+            const actual = getPoolActivityStatus(input);
+            const success = actual === expected;
+            passed += success ? 1 : 0;
+
+            const item = document.createElement("li");
+            item.className = success ? "pass" : "fail";
+            item.textContent = `${success ? "PASS" : "FAIL"} — ${name} (expected ${expected}, received ${actual})`;
+            results.appendChild(item);
+        }
+
+        document.querySelector("#summary").textContent =
+            `${passed}/${cases.length} tests passed.`;
+    </script>
+</body>
+</html>
