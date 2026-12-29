@@ -44,7 +44,7 @@ The following functionality is not yet fully implemented:
 - Multi-pool discovery and indexing.
 - Trading volume indexing.
 - Active liquidity provider indexing.
-- Wallet liquidity position indexing.
+- Wallet liquidity position indexing through a configured Uniswap v4-compatible GraphQL indexer, with position details verified on-chain.
 - Add Liquidity transactions.
 - Remove Liquidity transactions.
 
@@ -88,7 +88,7 @@ The following parameters are managed through the central josjis configuration:
 
 The application validates these parameters before using them.
 
-The central configuration is the source of truth. Contract addresses and pool parameters must not be duplicated in application files.
+The central configuration is the source of truth. Contract addresses and pool parameters must not be duplicated in application files. Wallet position discovery additionally expects `liquidity.positionManager` and `liquidity.positionIndexerUrl` to be supplied by the central configuration. The indexer must expose the Uniswap v4 `positions` entity with `owner`, `tokenId`, and `id` fields. Position pool keys and liquidity are re-read from the configured PositionManager through the shared RPC service; indexer records are not treated as authoritative for live position state.
 
 ## 5. Architecture
 
@@ -181,7 +181,7 @@ The application is designed to support:
 | Configured Pool Count | One configured pool |
 | Trading Volume | Not indexed |
 | Active Providers | Not indexed |
-| Wallet Positions | Not indexed |
+| Wallet Positions | Requires configured Polygon indexer and PositionManager settings |
 | Add Liquidity | Not implemented |
 | Remove Liquidity | Not implemented |
 
@@ -233,6 +233,12 @@ The deterministic liquidity math regression tests are available at:
 https://liquidity.josjis.dev/test/liquidity-math-test.html
 
 These tests cover sqrtPriceX96 conversion, token decimal adjustment, large integer inputs, and invalid input rejection.
+
+Wallet position decoding regression tests are available at:
+
+https://liquidity.josjis.dev/test/liquidity-position-discovery-test.html
+
+These tests cover signed tick decoding from the packed Uniswap v4 PositionInfo value. Live wallet discovery requires the central indexer and PositionManager configuration.
 
 Pool activity status regression tests are available at:
 
