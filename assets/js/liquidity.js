@@ -13,7 +13,8 @@ import {
 } from "./liquidity-pool-status.js";
 
 import {
-    discoverWalletPositions
+    discoverWalletPositions,
+    isCurrentWalletPositionRequest
 } from "./liquidity-position-discovery.js";
 
 import {
@@ -1043,6 +1044,8 @@ function renderWallet(snapshot) {
 // ============================================================
 
 function renderDisconnectedPositions() {
+    state.positionRequestId += 1;
+
     showEmptyState(
         getElement(SELECTORS.liquidityList),
         "Connect your wallet to view your liquidity positions."
@@ -1050,6 +1053,8 @@ function renderDisconnectedPositions() {
 }
 
 function renderWrongNetworkPositions() {
+    state.positionRequestId += 1;
+
     showEmptyState(
         getElement(SELECTORS.liquidityList),
         "Please connect to Polygon Mainnet to continue."
@@ -1071,10 +1076,12 @@ async function renderConnectedPositions(snapshot) {
             rpcRequest: RPC.rpcRequest
         });
 
-        if (
-            requestId !== state.positionRequestId ||
-            normalizeAddress(state.wallet?.address) !== normalizeAddress(snapshot.address)
-        ) return;
+        if (!isCurrentWalletPositionRequest({
+            requestId,
+            currentRequestId: state.positionRequestId,
+            wallet: state.wallet,
+            requestedAddress: snapshot.address
+        })) return;
 
         if (result.status === "not-configured") {
             showEmptyState(
