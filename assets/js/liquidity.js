@@ -9,6 +9,10 @@ import {
 } from "./liquidity-math.js";
 
 import {
+    getPoolActivityStatus
+} from "./liquidity-pool-status.js";
+
+import {
     Registry
 } from "https://code.josjis.dev/core/public/registry.js";
 
@@ -718,6 +722,7 @@ async function refreshPoolStatistics() {
         const result = processPoolReserves(rawData);
 
         state.latestPoolData = result;
+        renderPool();
 
         setText(
             SELECTORS.totalTvl,
@@ -758,6 +763,9 @@ async function refreshPoolStatistics() {
         );
 
     } catch (error) {
+        state.latestPoolData = null;
+        renderPool();
+
         console.error(
             "[josjis Liquidity] Pool statistics update failed:",
             error
@@ -863,15 +871,28 @@ function renderPool() {
         return;
     }
 
-    if (filter === "active") {
-        showEmptyState(
-            container,
-            "No pools have been verified as active yet."
-        );
+    const activityStatus = getPoolActivityStatus(
+        state.latestPoolData
+    );
 
+    if (
+        filter === "active" &&
+        activityStatus !== "active"
+    ) {
+        const message = activityStatus === "inactive"
+            ? "The configured pool was verified on-chain but currently has no effective reserves."
+            : "Live pool data is unavailable, so active status cannot be verified.";
+
+        showEmptyState(container, message);
         setPoolLoading(false);
         return;
     }
+
+    const statusLabel = activityStatus === "active"
+        ? "Active · Reserves verified"
+        : activityStatus === "inactive"
+            ? "Inactive · Zero reserves"
+            : "Unverified";
 
     const feePercentage =
         (pool.fee / 10000).toFixed(4);
@@ -884,7 +905,7 @@ function renderPool() {
             <h3>${escapeHTML(pairName)}</h3>
 
             <p>
-                Configured pool · On-chain status not verified
+                Configured pool · ${escapeHTML(statusLabel)}
             </p>
 
             <p class="pool-id">
@@ -907,7 +928,7 @@ function renderPool() {
 
             <div class="pool-detail">
                 <span>Status</span>
-                <strong>Unverified</strong>
+                <strong>${escapeHTML(statusLabel)}</strong>
             </div>
         </div>
     `;
@@ -915,8 +936,9 @@ function renderPool() {
     const information = document.createElement("div");
     information.className = "pool-information";
 
-    information.textContent =
-        "Loading on-chain reserve data. Trading volume and provider indexing are not available yet.";
+    information.textContent = state.latestPoolData
+        ? `Reserve data verified at block ${state.latestPoolData.blockNumber}. Trading volume and provider indexing are not available yet.`
+        : "Loading on-chain reserve data. Trading volume and provider indexing are not available yet.";
 
     container.replaceChildren(card, information);
 
