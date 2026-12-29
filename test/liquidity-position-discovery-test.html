@@ -13,12 +13,15 @@
 </head>
 <body>
     <h1>Liquidity Position Discovery Tests</h1>
-    <p>Deterministic tests for packed Uniswap v4 position information.</p>
+    <p>Regression tests for packed Uniswap v4 position information and wallet request lifecycle.</p>
     <p id="summary">Running tests...</p>
     <ol id="results"></ol>
 
     <script type="module">
-        import { decodePositionInfo } from "../assets/js/liquidity-position-discovery.js";
+        import {
+            decodePositionInfo,
+            isCurrentWalletPositionRequest
+        } from "../assets/js/liquidity-position-discovery.js";
 
         const cases = [
             ["Zero ticks", 0n, 0, 0],
@@ -37,6 +40,56 @@
                 actual.tickLower === expectedLower &&
                 actual.tickUpper === expectedUpper;
 
+            passed += success ? 1 : 0;
+
+            const item = document.createElement("li");
+            item.className = success ? "pass" : "fail";
+            item.textContent = `${success ? "PASS" : "FAIL"} — ${name}`;
+            results.appendChild(item);
+        }
+
+
+        const walletSnapshot = {
+            connected: true,
+            correctNetwork: true,
+            address: "0x1111111111111111111111111111111111111111"
+        };
+
+        const requestCases = [
+            ["Current connected Polygon session", {
+                requestId: 4,
+                currentRequestId: 4,
+                wallet: walletSnapshot,
+                requestedAddress: walletSnapshot.address
+            }, true],
+            ["Superseded request", {
+                requestId: 3,
+                currentRequestId: 4,
+                wallet: walletSnapshot,
+                requestedAddress: walletSnapshot.address
+            }, false],
+            ["Disconnected wallet", {
+                requestId: 4,
+                currentRequestId: 4,
+                wallet: { ...walletSnapshot, connected: false },
+                requestedAddress: walletSnapshot.address
+            }, false],
+            ["Wallet switched away from Polygon", {
+                requestId: 4,
+                currentRequestId: 4,
+                wallet: { ...walletSnapshot, correctNetwork: false },
+                requestedAddress: walletSnapshot.address
+            }, false],
+            ["Different active account", {
+                requestId: 4,
+                currentRequestId: 4,
+                wallet: { ...walletSnapshot, address: "0x2222222222222222222222222222222222222222" },
+                requestedAddress: walletSnapshot.address
+            }, false]
+        ];
+
+        for (const [name, input, expected] of requestCases) {
+            const success = isCurrentWalletPositionRequest(input) === expected;
             passed += success ? 1 : 0;
 
             const item = document.createElement("li");
