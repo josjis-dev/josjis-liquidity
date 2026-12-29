@@ -29,6 +29,10 @@ import {
 } from "https://code.josjis.dev/core/public/wallet.js";
 
 import {
+    Transaction
+} from "https://code.josjis.dev/core/public/transaction.js";
+
+import {
     initializeComponents,
     notify,
     escapeHTML
@@ -45,6 +49,7 @@ const state = {
     wallet: null,
     pool: null,
     unsubscribeWallet: null,
+    unsubscribeWalletProvider: null,
     listenersInitialized: false,
     ethers: null,
     refreshTimer: null,
@@ -160,10 +165,22 @@ function validateCore() {
         typeof Wallet.getSessionSnapshot !== "function" ||
         typeof Wallet.subscribeSession !== "function" ||
         typeof Wallet.openConnectModal !== "function" ||
-        typeof Wallet.openNetworkModal !== "function"
+        typeof Wallet.openNetworkModal !== "function" ||
+        typeof Wallet.subscribeProviders !== "function"
     ) {
         throw new Error(
             "The shared Core Wallet API is incomplete."
+        );
+    }
+
+    if (
+        !Transaction ||
+        typeof Transaction.setWalletProvider !== "function" ||
+        typeof Transaction.getWalletProvider !== "function" ||
+        typeof Transaction.clearWalletSession !== "function"
+    ) {
+        throw new Error(
+            "The shared Core Transaction API is incomplete."
         );
     }
 
@@ -1140,6 +1157,48 @@ function handleConnectWallet() {
 }
 
 // ============================================================
+// SHARED WALLET PROVIDER
+// ============================================================
+
+function initializeWalletProvider() {
+    if (typeof state.unsubscribeWalletProvider === "function") {
+        state.unsubscribeWalletProvider();
+        state.unsubscribeWalletProvider = null;
+    }
+
+    const unsubscribe = Wallet.subscribeProviders(providers => {
+        const provider = providers?.eip155 || null;
+
+        try {
+            if (!provider) {
+                Transaction.clearWalletSession();
+                return;
+            }
+
+            if (typeof provider.request !== "function") {
+                throw new Error("AppKit returned an invalid EIP-1193 wallet provider.");
+            }
+
+            Transaction.setWalletProvider(provider);
+        } catch (error) {
+            console.error(
+                "[josjis Liquidity] Shared wallet provider synchronization failed:",
+                error
+            );
+
+            notify(
+                error?.message || "Unable to synchronize the shared wallet provider.",
+                "error"
+            );
+        }
+    });
+
+    if (typeof unsubscribe === "function") {
+        state.unsubscribeWalletProvider = unsubscribe;
+    }
+}
+
+// ============================================================
 // WALLET SUBSCRIPTION
 // ============================================================
 
@@ -1276,6 +1335,7 @@ async function initializeApplication() {
 
         startStatisticsRefresh();
 
+        initializeWalletProvider();
         initializeWallet();
         initializeEventListeners();
 
@@ -1330,6 +1390,11 @@ async function initializeApplication() {
 // ============================================================
 
 function cleanupApplication() {
+    if (typeof state.unsubscribeWalletProvider === "function") {
+        state.unsubscribeWalletProvider();
+        state.unsubscribeWalletProvider = null;
+    }
+
     if (typeof state.unsubscribeWallet === "function") {
         state.unsubscribeWallet();
         state.unsubscribeWallet = null;
