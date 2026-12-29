@@ -5,6 +5,10 @@ import {
 } from "https://code.josjis.dev/config/config-loader.js";
 
 import {
+    calculateTokenPrice
+} from "./liquidity-math.js";
+
+import {
     Registry
 } from "https://code.josjis.dev/core/public/registry.js";
 
@@ -479,52 +483,7 @@ function formatUSDT(value) {
 // TOKEN PRICE CALCULATION
 // ============================================================
 
-function calculateTokenPrice(
-    sqrtPriceX96,
-    decimals0,
-    decimals1
-) {
-    const sqrtPrice = BigInt(sqrtPriceX96);
 
-    if (sqrtPrice <= 0n) {
-        throw new Error(
-            "Invalid pool square root price."
-        );
-    }
-
-    if (
-        !Number.isInteger(decimals0) ||
-        !Number.isInteger(decimals1)
-    ) {
-        throw new Error(
-            "Invalid token decimal values."
-        );
-    }
-
-    const q96 = 1n << 96n;
-
-    const sqrtRatio = Number(sqrtPrice) / Number(q96);
-
-    const rawRatio = sqrtRatio * sqrtRatio;
-
-    const decimalAdjustment = Math.pow(
-        10,
-        decimals0 - decimals1
-    );
-
-    const price = rawRatio * decimalAdjustment;
-
-    if (
-        !Number.isFinite(price) ||
-        price <= 0
-    ) {
-        throw new Error(
-            "Unable to calculate the pool token price."
-        );
-    }
-
-    return price;
-}
 
 // ============================================================
 // LIQUIDITY READER
