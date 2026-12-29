@@ -13,6 +13,10 @@ import {
 } from "./liquidity-pool-status.js";
 
 import {
+    discoverWalletPositions
+} from "./liquidity-position-discovery.js";
+
+import {
     Registry
 } from "https://code.josjis.dev/core/public/registry.js";
 
@@ -45,7 +49,8 @@ const state = {
     ethers: null,
     refreshTimer: null,
     refreshInProgress: false,
-    latestPoolData: null
+    latestPoolData: null,
+    positionRequestId: 0
 };
 
 // ============================================================
@@ -1034,29 +1039,72 @@ function renderWrongNetworkPositions() {
     );
 }
 
-function renderConnectedPositions(snapshot) {
-    const container = getElement(
-        SELECTORS.liquidityList
-    );
+async function renderConnectedPositions(snapshot) {
+    const container = getElement(SELECTORS.liquidityList);
+    if (!container) return;
 
-    if (!container) {
-        return;
+    const requestId = ++state.positionRequestId;
+    showEmptyState(container, "Discovering wallet liquidity positions...");
+
+    try {
+        const result = await discoverWalletPositions({
+            owner: snapshot.address,
+            config: state.config,
+            ethers: state.ethers,
+            rpcRequest: RPC.rpcRequest
+        });
+
+        if (
+            requestId !== state.positionRequestId ||
+            normalizeAddress(state.wallet?.address) !== normalizeAddress(snapshot.address)
+        ) return;
+
+        if (result.status === "not-configured") {
+            showEmptyState(
+                container,
+                "Wallet connected. Position indexing is awaiting PositionManager and indexer settings in the central configuration."
+            );
+            return;
+        }
+
+        if (result.positions.length === 0) {
+            showEmptyState(container, "No JJS/USDT0 Uniswap v4 liquidity positions were found for this wallet.");
+            return;
+        }
+
+        const fragment = document.createDocumentFragment();
+
+        for (const position of result.positions) {
+            const card = document.createElement("article");
+            card.className = "position-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = `Position #${position.tokenId}`;
+
+            const range = document.createElement("p");
+            range.textContent = `Tick range: ${position.tickLower} to ${position.tickUpper}`;
+
+            const liquidity = document.createElement("p");
+            liquidity.textContent = `Liquidity units: ${position.liquidity}`;
+
+            card.append(heading, range, liquidity);
+            fragment.appendChild(card);
+        }
+
+        container.replaceChildren(fragment);
+    } catch (error) {
+        if (requestId !== state.positionRequestId) return;
+
+        console.error("[josjis Liquidity] Position discovery failed:", error);
+        showEmptyState(
+            container,
+            `Unable to load wallet positions: ${error?.message || String(error)}`
+        );
     }
+}
 
-    const wrapper = document.createElement("div");
-    wrapper.className = "empty-state";
-
-    const address = document.createElement("p");
-    address.textContent =
-        `Wallet connected: ${snapshot.address}`;
-
-    const information = document.createElement("p");
-    information.textContent =
-        "Liquidity position indexing has not been integrated yet.";
-
-    wrapper.append(address, information);
-
-    container.replaceChildren(wrapper);
+function normalizeAddress(address) {
+    return typeof address === "string" ? address.toLowerCase() : "";
 }
 
 // ============================================================

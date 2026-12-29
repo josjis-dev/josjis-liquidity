@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquidity Position Discovery Tests</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; }
+        .pass { color: #16803c; }
+        .fail { color: #c62828; }
+        li { margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <h1>Liquidity Position Discovery Tests</h1>
+    <p>Deterministic tests for packed Uniswap v4 position information.</p>
+    <p id="summary">Running tests...</p>
+    <ol id="results"></ol>
+
+    <script type="module">
+        import { decodePositionInfo } from "../assets/js/liquidity-position-discovery.js";
+
+        const cases = [
+            ["Zero ticks", 0n, 0, 0],
+            ["Positive lower and upper ticks", (120n << 32n) | (60n << 8n), 60, 120],
+            ["Negative lower tick", (120n << 32n) | ((0xffffffn - 59n) << 8n), -60, 120],
+            ["Negative upper tick", ((0xffffffn - 119n) << 32n) | (60n << 8n), 60, -120],
+            ["Both ticks negative", ((0xffffffn - 119n) << 32n) | ((0xffffffn - 59n) << 8n), -60, -120]
+        ];
+
+        const results = document.querySelector("#results");
+        let passed = 0;
+
+        for (const [name, packed, expectedLower, expectedUpper] of cases) {
+            const actual = decodePositionInfo(packed);
+            const success =
+                actual.tickLower === expectedLower &&
+                actual.tickUpper === expectedUpper;
+
+            passed += success ? 1 : 0;
+
+            const item = document.createElement("li");
+            item.className = success ? "pass" : "fail";
+            item.textContent = `${success ? "PASS" : "FAIL"} — ${name}`;
+            results.appendChild(item);
+        }
+
+        document.querySelector("#summary").textContent =
+            `${passed}/${cases.length} tests passed.`;
+    </script>
+</body>
+</html>
