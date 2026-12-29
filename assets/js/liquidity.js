@@ -13,6 +13,10 @@ import {
 } from "./liquidity-pool-status.js";
 
 import {
+    discoverWalletPositions
+} from "./liquidity-position-discovery.js";
+
+import {
     Registry
 } from "https://code.josjis.dev/core/public/registry.js";
 
@@ -45,7 +49,8 @@ const state = {
     ethers: null,
     refreshTimer: null,
     refreshInProgress: false,
-    latestPoolData: null
+    latestPoolData: null,
+    positionRequestId: 0
 };
 
 // ============================================================
