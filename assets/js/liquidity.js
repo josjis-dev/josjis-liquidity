@@ -1286,10 +1286,6 @@ async function initializeApplication() {
             "[josjis Liquidity] Application initialized successfully."
         );
 
-        notify(
-            "Liquidity Center is ready.",
-            "success"
-        );
 
     } catch (error) {
         console.error(
