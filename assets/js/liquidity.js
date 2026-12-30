@@ -163,7 +163,8 @@ function validateCore() {
         typeof Wallet.getSessionSnapshot !== "function" ||
         typeof Wallet.subscribeSession !== "function" ||
         typeof Wallet.openConnectModal !== "function" ||
-        typeof Wallet.disconnectWallet !== "function"
+        typeof Wallet.disconnectWallet !== "function" ||
+        typeof Wallet.switchNetwork !== "function"
     ) {
         throw new Error(
             "The shared Core Wallet API is incomplete."
@@ -999,7 +1000,7 @@ function renderWallet(snapshot) {
     if (snapshot.correctNetwork) {
         setButtonState(
             connectButton,
-            shortAddress
+            `Disconnect ${shortAddress}`
         );
 
         if (networkStatus) {
@@ -1125,10 +1126,10 @@ function handleConnectWallet() {
 
     if (snapshot?.connected) {
         if (!snapshot.correctNetwork) {
-            notify(
-                "The connected wallet is on the wrong network. Switch to the configured network in your wallet.",
-                "warning"
-            );
+            void Wallet.switchNetwork(Number(state.config.network.chainId)).catch(error => {
+                console.error("[josjis Liquidity] Network switch failed:", error);
+                notify(error?.message || "Unable to switch wallet network.", "error");
+            });
             return;
         }
 
