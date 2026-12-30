@@ -318,3 +318,25 @@ Always verify pool information, token addresses, and transaction details before 
 **josjis**
 
 One token. One community. Many possibilities.
+
+
+## Add Liquidity Transaction Readiness
+
+The central wallet adapter exposes a narrowly scoped `requestTransaction(transaction)`
+method that delegates to the central Wallet Broker `sendTransaction` operation.
+It does not expose a provider or signer to this application.
+
+The Add Liquidity action currently performs a prerequisite check and remains blocked
+unless all of the following are available:
+
+- A verified Uniswap v4 PositionManager address in central configuration.
+- A reviewed PositionManager ABI registered in `josjis-code`.
+- The central Wallet Broker transaction adapter.
+
+Passing this prerequisite check is not sufficient to execute a liquidity operation.
+A reviewed Uniswap v4 action encoder, token approval sequence, slippage/deadline
+validation, simulation or equivalent preflight, and transaction receipt verification
+must also be implemented and tested before Add Liquidity can be enabled.
+
+No PositionManager address or ABI is guessed or added by this change. Existing
+liquidity positions and read-only reserve functionality remain unchanged.
