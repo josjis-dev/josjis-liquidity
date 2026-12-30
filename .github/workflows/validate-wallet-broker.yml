@@ -1,0 +1,36 @@
+name: Validate Wallet Broker Integration
+
+on:
+  pull_request:
+    paths:
+      - "assets/js/liquidity.js"
+      - "assets/js/wallet-bridge.js"
+      - ".github/workflows/validate-wallet-broker.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "assets/js/liquidity.js"
+      - "assets/js/wallet-bridge.js"
+      - ".github/workflows/validate-wallet-broker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-wallet-broker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate liquidity module syntax
+        run: node --input-type=module --check < assets/js/liquidity.js
+
+      - name: Validate wallet bridge syntax
+        run: node --input-type=module --check < assets/js/wallet-bridge.js
