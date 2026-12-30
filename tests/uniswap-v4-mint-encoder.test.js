@@ -79,26 +79,73 @@ test("rejects unsorted or duplicate pool currencies", () => {
     }), /sorted/);
 });
 
-test("rejects invalid tick ranges", () => {
+test("rejects invalid or unaligned tick ranges", () => {
     assert.throws(() => buildMintPositionTransaction({
         ...input,
         tickLower: 120,
         tickUpper: -120
     }), /tickLower/);
+
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        tickLower: -887280,
+        tickUpper: 120
+    }), /tickLower/);
+
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        tickLower: -121,
+        tickUpper: 120
+    }), /tickLower.*tickSpacing/);
 });
 
-test("rejects uint128 amount overflow", () => {
+test("rejects zero or invalid liquidity", () => {
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        liquidity: 0n
+    }), /liquidity/);
+
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        liquidity: -1n
+    }), /liquidity/);
+});
+
+test("rejects uint128 amount overflow and two zero maxima", () => {
     assert.throws(() => buildMintPositionTransaction({
         ...input,
         amount0Max: 1n << 128n
     }), /amount0Max/);
+
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        amount0Max: 0n,
+        amount1Max: 0n
+    }), /At least one/);
 });
 
-test("rejects malformed hook data", () => {
+test("accepts the Uniswap v4 dynamic fee flag and rejects unsupported fee values", () => {
+    assert.doesNotThrow(() => buildMintPositionTransaction({
+        ...input,
+        poolKey: { ...poolKey, fee: 0x800000 }
+    }));
+
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        poolKey: { ...poolKey, fee: 1000001 }
+    }), /Pool fee/);
+});
+
+test("rejects malformed hook data and expired zero deadline", () => {
     assert.throws(() => buildMintPositionTransaction({
         ...input,
         hookData: "0xzz"
     }), /hookData/);
+
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        deadline: 0n
+    }), /deadline/);
 });
 
 test("rejects an invalid PositionManager address", () => {
@@ -106,4 +153,11 @@ test("rejects an invalid PositionManager address", () => {
         ...input,
         positionManager: "0x123"
     }), /positionManager/);
+});
+
+test("rejects unsafe numeric integer inputs", () => {
+    assert.throws(() => buildMintPositionTransaction({
+        ...input,
+        liquidity: Number.MAX_SAFE_INTEGER + 1
+    }), /liquidity/);
 });

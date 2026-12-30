@@ -4,6 +4,11 @@ const UINT256_MAX = (1n << 256n) - 1n;
 const UINT128_MAX = (1n << 128n) - 1n;
 const INT24_MIN = -(1 << 23);
 const INT24_MAX = (1 << 23) - 1;
+const UNISWAP_MIN_TICK = -887272;
+const UNISWAP_MAX_TICK = 887272;
+const MAX_TICK_SPACING = 32767;
+const MAX_STATIC_LP_FEE = 1000000;
+const DYNAMIC_LP_FEE_FLAG = 0x800000;
 
 export const MINT_POSITION_ACTION = "0x02";
 
@@ -22,6 +27,12 @@ function requireInteger(value, name, minimum, maximum) {
 function requireUint(value, name, maximum) {
     let parsed;
     try {
+        if (typeof value === "number" && !Number.isSafeInteger(value)) {
+            throw new TypeError();
+        }
+        if (typeof value === "string" && !/^(0|[1-9][0-9]*)$/.test(value)) {
+            throw new TypeError();
+        }
         parsed = BigInt(value);
     } catch {
         throw new TypeError(`${name} must be an integer value.`);
@@ -48,20 +59,28 @@ function normalizePoolKey(poolKey) {
         throw new RangeError("Pool currencies must be distinct and sorted.");
     }
 
-    requireInteger(fee, "fee", 0, 1000000);
-    requireInteger(tickSpacing, "tickSpacing", 1, 32767);
-
-    if (!Number.isSafeInteger(fee) || fee > 0xffffff) {
-        throw new RangeError("Pool fee must fit uint24.");
+    requireInteger(fee, "fee", 0, 0xffffff);
+    if (fee > MAX_STATIC_LP_FEE && fee !== DYNAMIC_LP_FEE_FLAG) {
+        throw new RangeError("Pool fee must be a valid static fee or the dynamic fee flag.");
     }
 
-    return [currency0, currency1, fee, tickSpacing, hooks];
+    requireInteger(tickSpacing, "tickSpacing", 1, MAX_TICK_SPACING);
+
+    return { currency0, currency1, fee, tickSpacing, hooks };
+}
+
+function validateTick(tick, name, tickSpacing) {
+    requireInteger(tick, name, UNISWAP_MIN_TICK, UNISWAP_MAX_TICK);
+
+    if (tick % tickSpacing !== 0) {
+        throw new RangeError(`${name} must be aligned to pool tickSpacing.`);
+    }
 }
 
 /**
  * Build calldata for a single Uniswap v4 MINT_POSITION action.
- * Amount maxima and liquidity are supplied by a separately reviewed quote
- * and are never estimated by this encoder.
+ * Liquidity and amount maxima must come from a separately reviewed quote.
+ * This encoder does not estimate prices, liquidity, or slippage.
  */
 export function buildMintPositionTransaction({
     AbiCoder,
@@ -88,19 +107,32 @@ export function buildMintPositionTransaction({
     }
 
     requireInteger(chainId, "chainId", 1, Number.MAX_SAFE_INTEGER);
-    requireInteger(tickLower, "tickLower", INT24_MIN, INT24_MAX);
-    requireInteger(tickUpper, "tickUpper", INT24_MIN, INT24_MAX);
+
+    const normalizedPoolKey = normalizePoolKey(poolKey);
+    validateTick(tickLower, "tickLower", normalizedPoolKey.tickSpacing);
+    validateTick(tickUpper, "tickUpper", normalizedPoolKey.tickSpacing);
 
     if (tickLower >= tickUpper) {
         throw new RangeError("tickLower must be less than tickUpper.");
     }
 
-    const normalizedPoolKey = normalizePoolKey(poolKey);
     const liquidityValue = requireUint(liquidity, "liquidity", UINT256_MAX);
     const amount0Value = requireUint(amount0Max, "amount0Max", UINT128_MAX);
     const amount1Value = requireUint(amount1Max, "amount1Max", UINT128_MAX);
     const deadlineValue = requireUint(deadline, "deadline", UINT256_MAX);
     const transactionValue = requireUint(value, "value", UINT256_MAX);
+
+    if (liquidityValue === 0n) {
+        throw new RangeError("liquidity must be greater than zero.");
+    }
+
+    if (amount0Value === 0n && amount1Value === 0n) {
+        throw new RangeError("At least one maximum token amount must be greater than zero.");
+    }
+
+    if (deadlineValue === 0n) {
+        throw new RangeError("deadline must be a positive Unix timestamp.");
+    }
 
     if (typeof hookData !== "string" || !HEX_BYTES_PATTERN.test(hookData)) {
         throw new TypeError("hookData must be valid hexadecimal bytes.");
@@ -119,7 +151,13 @@ export function buildMintPositionTransaction({
             "bytes"
         ],
         [
-            normalizedPoolKey,
+            [
+                normalizedPoolKey.currency0,
+                normalizedPoolKey.currency1,
+                normalizedPoolKey.fee,
+                normalizedPoolKey.tickSpacing,
+                normalizedPoolKey.hooks
+            ],
             tickLower,
             tickUpper,
             liquidityValue,
@@ -144,7 +182,7 @@ export function buildMintPositionTransaction({
         [unlockData, deadlineValue]
     );
 
-    if (typeof data !== "string" || !HEX_BYTES_PATTERN.test(data)) {
+    if (typeof data !== "string" || !HEX_BYTES_PATTERN.test(data) || data === "0x") {
         throw new Error("Ethers returned invalid PositionManager calldata.");
     }
 
