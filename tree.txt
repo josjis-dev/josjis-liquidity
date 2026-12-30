@@ -15,7 +15,7 @@
 │       ├── liquidity-position-discovery.js
 │       ├── liquidity.js
 │       └── wallet-bridge.js
-├── googledf2d0e38f864d907 (4).html
+├── googledf2d0e38f864d907.html
 ├── index.html
 └── test
     ├── liquidity-math-test.html
