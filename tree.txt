@@ -1,7 +1,8 @@
 .
 ├── .github
 │   └── workflows
-│       └── update-tree.yml
+│       ├── update-tree.yml
+│       └── validate-wallet-broker.yml
 ├── CNAME
 ├── README.md
 ├── assets
@@ -21,4 +22,4 @@
     ├── liquidity-position-discovery-test.html
     └── liquidity-test.html
 
-7 directories, 15 files
+7 directories, 16 files
