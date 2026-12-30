@@ -5,6 +5,8 @@ on:
     paths:
       - "assets/js/liquidity.js"
       - "assets/js/wallet-bridge.js"
+      - "assets/js/liquidity-transaction-readiness.js"
+      - "tests/liquidity-transaction-readiness.test.js"
       - ".github/workflows/validate-wallet-broker.yml"
   push:
     branches:
@@ -34,3 +36,9 @@ jobs:
 
       - name: Validate wallet bridge syntax
         run: node --input-type=module --check < assets/js/wallet-bridge.js
+
+      - name: Validate liquidity readiness module syntax
+        run: node --input-type=module --check < assets/js/liquidity-transaction-readiness.js
+
+      - name: Run liquidity transaction readiness tests
+        run: node --test tests/liquidity-transaction-readiness.test.js

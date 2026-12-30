@@ -143,6 +143,20 @@ export const Wallet = Object.freeze({
         return requestWallet("disconnect");
     },
 
+    async requestTransaction(transaction) {
+        if (!transaction || typeof transaction !== "object" || Array.isArray(transaction)) {
+            throw new TypeError("A valid transaction object is required.");
+        }
+
+        await startCrossOriginWalletSync();
+
+        if (!activeBridge?.connected) {
+            throw new Error("Central wallet broker is not connected.");
+        }
+
+        return activeBridge.request("sendTransaction", { transaction });
+    },
+
     async switchNetwork(chainId) {
         if (!Number.isSafeInteger(chainId) || chainId <= 0) {
             throw new TypeError("A valid target chain ID is required.");

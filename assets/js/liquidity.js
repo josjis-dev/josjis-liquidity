@@ -31,6 +31,10 @@ import {
 } from "./wallet-bridge.js";
 
 import {
+    getAddLiquidityReadiness
+} from "./liquidity-transaction-readiness.js";
+
+import {
     initializeComponents,
     notify,
     escapeHTML
@@ -1182,8 +1186,27 @@ function initializeWallet() {
 // ============================================================
 
 function handleAddLiquidity() {
+    const readiness = getAddLiquidityReadiness({
+        config: state.config,
+        registry: Registry,
+        wallet: Wallet
+    });
+
+    if (!readiness.ready) {
+        notify(
+            `Add Liquidity is not enabled yet. Missing verified requirements: ${readiness.missing.join(", ")}.`,
+            "warning"
+        );
+
+        console.warn(
+            "[josjis Liquidity] Add Liquidity readiness check:",
+            readiness
+        );
+        return;
+    }
+
     notify(
-        "Add Liquidity is not available yet. DEX transaction integration is pending.",
+        "Add Liquidity transaction execution is not enabled until the reviewed Uniswap v4 call builder and receipt flow are installed.",
         "warning"
     );
 }
