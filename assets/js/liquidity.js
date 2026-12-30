@@ -31,10 +31,6 @@ import {
 } from "./wallet-bridge.js";
 
 import {
-    getAddLiquidityReadiness
-} from "./liquidity-transaction-readiness.js";
-
-import {
     initializeComponents,
     notify,
     escapeHTML
@@ -75,8 +71,6 @@ const SELECTORS = Object.freeze({
     poolSearch: "#pool-search",
     poolFilter: "#pool-filter",
     liquidityList: "#my-liquidity-list",
-    addButton: "#add-liquidity",
-    removeButton: "#remove-liquidity"
 });
 
 // ============================================================
@@ -1182,48 +1176,6 @@ function initializeWallet() {
 }
 
 // ============================================================
-// ACTION HANDLERS
-// ============================================================
-
-function handleAddLiquidity() {
-    const readiness = getAddLiquidityReadiness({
-        config: state.config,
-        registry: Registry,
-        wallet: Wallet
-    });
-
-    if (!readiness.ready) {
-        notify(
-            `Add Liquidity is not enabled yet. Missing verified requirements: ${readiness.missing.join(", ")}.`,
-            "warning"
-        );
-
-        console.warn(
-            "[josjis Liquidity] Add Liquidity readiness check:",
-            readiness
-        );
-        return;
-    }
-
-    notify(
-        "Add Liquidity transaction execution is not enabled until the reviewed Uniswap v4 call builder and receipt flow are installed.",
-        "warning"
-    );
-}
-
-function handleRemoveLiquidity() {
-    getElement(SELECTORS.liquidityList)?.scrollIntoView({
-        behavior: "smooth",
-        block: "center"
-    });
-
-    notify(
-        "Liquidity position management is not available yet.",
-        "info"
-    );
-}
-
-// ============================================================
 // EVENT LISTENERS
 // ============================================================
 
@@ -1235,16 +1187,6 @@ function initializeEventListeners() {
     getElement(SELECTORS.connectButton)?.addEventListener(
         "click",
         handleConnectWallet
-    );
-
-    getElement(SELECTORS.addButton)?.addEventListener(
-        "click",
-        handleAddLiquidity
-    );
-
-    getElement(SELECTORS.removeButton)?.addEventListener(
-        "click",
-        handleRemoveLiquidity
     );
 
     getElement(SELECTORS.poolSearch)?.addEventListener(
