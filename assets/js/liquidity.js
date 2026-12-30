@@ -326,6 +326,33 @@ function validateConfiguration(config) {
 }
 
 // ============================================================
+// UNISWAP POOL LINK
+// ============================================================
+
+function configureUniswapPoolLink(config) {
+    const link = getElement("#add-liquidity-link");
+    if (!link) return;
+
+    const poolId = config?.liquidity?.expectedPoolId;
+    const networkSlug = config?.network?.rpcNetwork;
+
+    if (
+        typeof poolId !== "string" ||
+        !/^0x[a-fA-F0-9]{64}$/.test(poolId) ||
+        typeof networkSlug !== "string" ||
+        !/^[a-z0-9-]+$/.test(networkSlug)
+    ) {
+        link.removeAttribute("href");
+        link.setAttribute("aria-disabled", "true");
+        link.textContent = "Pool link unavailable";
+        return;
+    }
+
+    link.href = `https://app.uniswap.org/explore/pools/${encodeURIComponent(networkSlug)}/${poolId}`;
+    link.removeAttribute("aria-disabled");
+}
+
+// ============================================================
 // CONFIGURATION AND CORE CONSISTENCY
 // ============================================================
 
@@ -1237,6 +1264,7 @@ async function initializeApplication() {
 
         validateConfiguration(state.config);
         validateCoreConfiguration(state.config);
+        configureUniswapPoolLink(state.config);
 
         loadPoolConfiguration();
 
