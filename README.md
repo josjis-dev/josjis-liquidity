@@ -347,3 +347,10 @@ liquidity positions and read-only reserve functionality remain unchanged.
 The mint calldata builder validates the pool fee mode, tick bounds, tick-spacing alignment, non-zero liquidity, token amount maxima, deadline, and hexadecimal hook data before encoding a single `MINT_POSITION` action. Static LP fees are limited to the Uniswap v4 static-fee range; the dynamic-fee flag is accepted explicitly.
 
 The encoder is deliberately not a quote engine and does not calculate liquidity, token amounts, price impact, slippage, or approvals. Its output must only be populated from a separately reviewed quote and submitted through the central Wallet Broker after the call payload has been independently verified against the deployed PositionManager implementation. Unit tests use injected ABI interfaces and do not constitute a live Polygon or deployed-contract integration test.
+
+
+## Uniswap v4 quote engine
+
+`assets/js/uniswap-v4-quote-engine.js` calculates a deterministic single-range liquidity quote from Q64.96 current/lower/upper square-root prices and desired token amounts. It returns calculated liquidity, rounded-up required token amounts, and slippage-adjusted maximum amounts. Integer arithmetic uses `BigInt`.
+
+The caller must obtain and validate square-root prices from trusted on-chain pool state and the official Uniswap TickMath implementation. This module does not fetch pool data, convert ticks to square-root prices, estimate fees, model hook behavior, simulate transactions, calculate gas, or submit transactions. The output is a calculation primitive, not an executable quote or guarantee of execution. Add Liquidity remains disabled pending independent protocol verification, transaction simulation/preflight, approvals, and receipt handling.
