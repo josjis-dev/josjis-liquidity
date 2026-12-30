@@ -1,95 +1,158 @@
 /**
- * Coordinates sanitized wallet session status with approved JosJis origins.
- * Remote notifications are display-only and never grant transaction authority.
+ * Provides the Liquidity Center wallet adapter for the central JosJis broker.
+ * Only sanitized session snapshots cross the origin boundary.
  */
+
 import {
-    Wallet,
     createCrossOriginWalletBridge
 } from "https://code.josjis.dev/core/public/wallet.js";
 
 let activeBridge = null;
-let activeCleanup = null;
+let startupPromise = null;
+let pollTimer = null;
+
+let currentSession = Object.freeze({
+    connected: false,
+    address: null,
+    chainId: null,
+    correctNetwork: false,
+    ready: false
+});
+
+const sessionListeners = new Set();
+
+function normalizeSession(snapshot = {}) {
+    const address = typeof snapshot.address === "string"
+        && /^0x[a-fA-F0-9]{40}$/.test(snapshot.address)
+        ? snapshot.address
+        : null;
+
+    return Object.freeze({
+        connected: snapshot.connected === true && Boolean(address),
+        address,
+        chainId: snapshot.chainId ?? null,
+        correctNetwork: snapshot.correctNetwork === true,
+        ready: snapshot.ready === true
+    });
+}
+
+function emitSession(snapshot) {
+    currentSession = normalizeSession(snapshot);
+
+    for (const listener of [...sessionListeners]) {
+        try {
+            listener(currentSession);
+        } catch (error) {
+            console.error("[josjis Liquidity] Wallet session listener failed:", error);
+        }
+    }
+}
+
+async function refreshBrokerSession() {
+    if (!activeBridge?.connected) {
+        return currentSession;
+    }
+
+    const snapshot = await activeBridge.request("getSession");
+    emitSession(snapshot);
+    return currentSession;
+}
 
 export function startCrossOriginWalletSync() {
-    if (activeCleanup) {
-        return activeCleanup;
+    if (startupPromise) {
+        return startupPromise;
     }
 
-    let bridge;
-
-    try {
-        bridge = createCrossOriginWalletBridge({
-            onSession(snapshot, metadata) {
-                window.dispatchEvent(
-                    new CustomEvent("josjis:remote-wallet-session", {
-                        detail: {
-                            snapshot,
-                            origin: metadata.origin,
-                            timestamp: metadata.timestamp
-                        }
-                    })
-                );
+    startupPromise = (async () => {
+        activeBridge = createCrossOriginWalletBridge({
+            onSession() {
+                void refreshBrokerSession().catch(error => {
+                    console.warn(
+                        "[josjis Liquidity] Unable to refresh central wallet session:",
+                        error?.message || String(error)
+                    );
+                });
             }
         });
-    } catch (error) {
-        console.warn(
-            "[josjis] Cross-origin wallet bridge is unavailable:",
-            error
-        );
-        return () => {};
-    }
 
-    activeBridge = bridge;
-    bridge.ready.catch(error => {
-        console.warn(
-            "[josjis] Cross-origin wallet bridge handshake failed:",
-            error
-        );
-    });
+        try {
+            await activeBridge.ready;
+            await refreshBrokerSession();
 
-    let unsubscribeSession = () => {};
-    let cleaned = false;
-
-    const cleanup = () => {
-        if (cleaned) {
-            return;
-        }
-
-        cleaned = true;
-        window.removeEventListener("pagehide", cleanup);
-        unsubscribeSession();
-        bridge.destroy();
-
-        if (activeBridge === bridge) {
-            activeBridge = null;
-            activeCleanup = null;
-        }
-    };
-
-    try {
-        unsubscribeSession = Wallet.subscribeSession(
-            snapshot => {
-                bridge.publishSession({
-                    connected: Boolean(snapshot?.connected),
-                    address: snapshot?.address || null,
-                    chainId: snapshot?.chainId ?? null,
-                    correctNetwork: Boolean(snapshot?.correctNetwork),
-                    ready: Boolean(snapshot?.ready)
+            pollTimer = window.setInterval(() => {
+                void refreshBrokerSession().catch(error => {
+                    console.warn(
+                        "[josjis Liquidity] Central wallet session polling failed:",
+                        error?.message || String(error)
+                    );
                 });
-            },
-            { emitCurrent: true }
-        );
-    } catch (error) {
-        console.warn(
-            "[josjis] Unable to subscribe to the local wallet session:",
-            error
-        );
-        cleanup();
-        return () => {};
+            }, 10000);
+
+            return activeBridge;
+        } catch (error) {
+            activeBridge?.destroy();
+            activeBridge = null;
+            startupPromise = null;
+            throw error;
+        }
+    })();
+
+    return startupPromise;
+}
+
+async function requestWallet(method) {
+    await startCrossOriginWalletSync();
+
+    if (!activeBridge?.connected) {
+        throw new Error("Central wallet broker is not connected.");
     }
 
-    window.addEventListener("pagehide", cleanup, { once: true });
-    activeCleanup = cleanup;
-
-    return cleanup;
+    const snapshot = await activeBridge.request(method);
+    emitSession(snapshot);
+    return currentSession;
 }
+
+function subscribe(callback, emitCurrent = false) {
+    if (typeof callback !== "function") {
+        throw new TypeError("Wallet subscriber must be a function.");
+    }
+
+    sessionListeners.add(callback);
+
+    if (emitCurrent) {
+        callback(currentSession);
+    }
+
+    return () => sessionListeners.delete(callback);
+}
+
+export const Wallet = Object.freeze({
+    getSessionSnapshot() {
+        return currentSession;
+    },
+
+    subscribeSession(callback, options = {}) {
+        return subscribe(callback, options.emitCurrent === true);
+    },
+
+    openConnectModal() {
+        return requestWallet("connect");
+    },
+
+    disconnectWallet() {
+        return requestWallet("disconnect");
+    }
+});
+
+function cleanupWalletBroker() {
+    if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+    }
+
+    activeBridge?.destroy();
+    activeBridge = null;
+    startupPromise = null;
+}
+
+window.addEventListener("pagehide", cleanupWalletBroker, { once: true });
