@@ -127,15 +127,25 @@ The application integrates with the centralized josjis infrastructure.
 josjis-liquidity/
 ├── .github/
 │   └── workflows/
-│       └── update-tree.yml
+│       ├── update-tree.yml
+│       └── validate-wallet-broker.yml
 ├── assets/
 │   ├── css/
 │   │   └── liquidity.css
 │   └── js/
+│       ├── components.js
+│       ├── liquidity-math.js
+│       ├── liquidity-pool-status.js
+│       ├── liquidity-position-discovery.js
 │       ├── liquidity.js
-│       └── components.js
+│       └── wallet-bridge.js
 ├── test/
+│   ├── liquidity-math-test.html
+│   ├── liquidity-pool-status-test.html
+│   ├── liquidity-position-discovery-test.html
 │   └── liquidity-test.html
+├── tests/
+│   └── automated regression tests
 ├── CNAME
 ├── README.md
 ├── index.html
@@ -146,21 +156,22 @@ josjis-liquidity/
 
 | File | Responsibility |
 |---|---|
-| `index.html` | Main application interface |
-| `assets/js/liquidity.js` | Liquidity application initialization, pool validation, reserve reading, statistics, and wallet integration |
+| `index.html` | Main application interface and external Uniswap links |
+| `assets/js/liquidity.js` | Application initialization, pool validation, reserve reading, statistics, and wallet integration |
 | `assets/js/components.js` | Shared layout and notification integration |
+| `assets/js/liquidity-math.js` | Liquidity price and reserve calculations |
+| `assets/js/liquidity-pool-status.js` | Pool activity status helpers |
+| `assets/js/liquidity-position-discovery.js` | Wallet position discovery and on-chain position reads |
+| `assets/js/wallet-bridge.js` | Central wallet broker integration |
 | `assets/css/liquidity.css` | Liquidity application styling |
-| `https://code.josjis.dev/css/shared-layout.css` | Central shared header and footer styling |
-| `https://code.josjis.dev/config/config-loader.js` | Central navigation, social links, and favicon configuration |
-| `test/liquidity-test.html` | Integration and diagnostic testing |
+| `test/` | Browser-based diagnostic and regression pages |
+| `tests/` | Automated Node.js tests |
 | `CNAME` | Custom domain configuration |
-| `tree.txt` | Repository structure |
-| `.github/workflows/update-tree.yml` | Repository tree maintenance |
+| `tree.txt` | Generated repository structure |
+| `.github/workflows/` | Repository maintenance and validation workflows |
 | `README.md` | Project documentation |
 
-The central header and footer are loaded through `components.js`.
-
-This repository does not require a separate local `header.js` or `footer.js`.
+The central header and footer are loaded through `components.js`. The application delegates liquidity creation and position management to the external Uniswap interface; it does not maintain a local Uniswap transaction encoder.
 
 ## 7. Liquidity Functionality
 
