@@ -141,6 +141,21 @@ export const Wallet = Object.freeze({
 
     disconnectWallet() {
         return requestWallet("disconnect");
+    },
+
+    async switchNetwork(chainId) {
+        if (!Number.isSafeInteger(chainId) || chainId <= 0) {
+            throw new TypeError("A valid target chain ID is required.");
+        }
+
+        await startCrossOriginWalletSync();
+
+        if (!activeBridge?.connected) {
+            throw new Error("Central wallet broker is not connected.");
+        }
+
+        await activeBridge.request("switchChain", { chainId });
+        return refreshBrokerSession();
     }
 });
 
