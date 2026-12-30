@@ -45,8 +45,7 @@ The following functionality is not yet fully implemented:
 - Trading volume indexing.
 - Active liquidity provider indexing.
 - Wallet liquidity position indexing through a configured Uniswap v4-compatible GraphQL indexer, with position details verified on-chain.
-- Add Liquidity transactions.
-- Remove Liquidity transactions.
+- External Uniswap v4 interface links for creating and managing liquidity positions.
 
 The dashboard must not present unavailable data as verified statistics. A configured pool does not automatically mean that its on-chain activity or liquidity position data has been verified.
 
@@ -187,8 +186,8 @@ The application is designed to support:
 | Trading Volume | Not indexed |
 | Active Providers | Not indexed |
 | Wallet Positions | Requires configured Polygon indexer and PositionManager settings |
-| Add Liquidity | Not implemented |
-| Remove Liquidity | Not implemented |
+| Add Liquidity | Opens the Uniswap v4 position creation interface |
+| Remove Liquidity | Opens Uniswap positions for user-managed positions |
 
 TVL is calculated from the configured pool's reserve amounts and on-chain pool price. It represents the configured pool only and must not be interpreted as the total TVL of multiple pools.
 
@@ -347,3 +346,15 @@ liquidity positions and read-only reserve functionality remain unchanged.
 The mint calldata builder validates the pool fee mode, tick bounds, tick-spacing alignment, non-zero liquidity, token amount maxima, deadline, and hexadecimal hook data before encoding a single `MINT_POSITION` action. Static LP fees are limited to the Uniswap v4 static-fee range; the dynamic-fee flag is accepted explicitly.
 
 The encoder is deliberately not a quote engine and does not calculate liquidity, token amounts, price impact, slippage, or approvals. Its output must only be populated from a separately reviewed quote and submitted through the central Wallet Broker after the call payload has been independently verified against the deployed PositionManager implementation. Unit tests use injected ABI interfaces and do not constitute a live Polygon or deployed-contract integration test.
+
+
+## External Liquidity Management
+
+Liquidity Center does not construct or submit Uniswap transactions. The action links open the Uniswap web application in a separate tab:
+
+- Create a position: https://app.uniswap.org/positions/create/v4
+- Manage positions: https://app.uniswap.org/positions
+
+Users must select and verify the Polygon network, JJS and the paired token, pool settings, price range, amounts, approvals, and transaction details in Uniswap before signing. The links do not preselect or guarantee a JJS/USDT0 pool. Uniswap availability and supported routes may change independently of this application.
+
+The josjis Liquidity Center remains a read-only dashboard for its configured pool and wallet session status. It does not receive transaction authority from Uniswap, and it does not verify transactions initiated on the external application.
