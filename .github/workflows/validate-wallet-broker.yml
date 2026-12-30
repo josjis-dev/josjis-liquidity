@@ -6,7 +6,9 @@ on:
       - "assets/js/liquidity.js"
       - "assets/js/wallet-bridge.js"
       - "assets/js/liquidity-transaction-readiness.js"
+      - "assets/js/uniswap-v4-mint-encoder.js"
       - "tests/liquidity-transaction-readiness.test.js"
+      - "tests/uniswap-v4-mint-encoder.test.js"
       - ".github/workflows/validate-wallet-broker.yml"
   push:
     branches:
@@ -14,6 +16,7 @@ on:
     paths:
       - "assets/js/liquidity.js"
       - "assets/js/wallet-bridge.js"
+      - "assets/js/uniswap-v4-mint-encoder.js"
       - ".github/workflows/validate-wallet-broker.yml"
 
 permissions:
@@ -40,5 +43,11 @@ jobs:
       - name: Validate liquidity readiness module syntax
         run: node --input-type=module --check < assets/js/liquidity-transaction-readiness.js
 
+      - name: Validate Uniswap v4 encoder syntax
+        run: node --input-type=module --check < assets/js/uniswap-v4-mint-encoder.js
+
       - name: Run liquidity transaction readiness tests
         run: node --test tests/liquidity-transaction-readiness.test.js
+
+      - name: Run Uniswap v4 encoder tests
+        run: node --test tests/uniswap-v4-mint-encoder.test.js
