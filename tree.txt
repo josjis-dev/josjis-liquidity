@@ -13,18 +13,13 @@
 │       ├── liquidity-math.js
 │       ├── liquidity-pool-status.js
 │       ├── liquidity-position-discovery.js
-│       ├── liquidity-transaction-readiness.js
 │       ├── liquidity.js
-│       ├── uniswap-v4-mint-encoder.js
 │       └── wallet-bridge.js
 ├── index.html
-├── test
-│   ├── liquidity-math-test.html
-│   ├── liquidity-pool-status-test.html
-│   ├── liquidity-position-discovery-test.html
-│   └── liquidity-test.html
-└── tests
-    ├── liquidity-transaction-readiness.test.js
-    └── uniswap-v4-mint-encoder.test.js
+└── test
+    ├── liquidity-math-test.html
+    ├── liquidity-pool-status-test.html
+    ├── liquidity-position-discovery-test.html
+    └── liquidity-test.html
 
-8 directories, 20 files
+7 directories, 16 files
