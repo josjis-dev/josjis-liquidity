@@ -26,16 +26,9 @@ import {
 } from "https://code.josjis.dev/core/public/rpc.js";
 
 import {
-    Wallet
-} from "https://code.josjis.dev/core/public/wallet.js";
-
-import {
+    Wallet,
     startCrossOriginWalletSync
 } from "./wallet-bridge.js";
-
-import {
-    Transaction
-} from "https://code.josjis.dev/core/public/transaction.js";
 
 import {
     initializeComponents,
@@ -170,22 +163,10 @@ function validateCore() {
         typeof Wallet.getSessionSnapshot !== "function" ||
         typeof Wallet.subscribeSession !== "function" ||
         typeof Wallet.openConnectModal !== "function" ||
-        typeof Wallet.openNetworkModal !== "function" ||
-        typeof Wallet.subscribeProviders !== "function"
+        typeof Wallet.disconnectWallet !== "function"
     ) {
         throw new Error(
             "The shared Core Wallet API is incomplete."
-        );
-    }
-
-    if (
-        !Transaction ||
-        typeof Transaction.setWalletProvider !== "function" ||
-        typeof Transaction.getWalletProvider !== "function" ||
-        typeof Transaction.clearWalletSession !== "function"
-    ) {
-        throw new Error(
-            "The shared Core Transaction API is incomplete."
         );
     }
 
@@ -1140,73 +1121,28 @@ function normalizeAddress(address) {
 // ============================================================
 
 function handleConnectWallet() {
-    try {
-        const snapshot = Wallet.getSessionSnapshot();
+    const snapshot = Wallet.getSessionSnapshot();
 
-        if (
-            snapshot?.connected &&
-            !snapshot.correctNetwork
-        ) {
-            Wallet.openNetworkModal();
+    if (snapshot?.connected) {
+        if (!snapshot.correctNetwork) {
+            notify(
+                "The connected wallet is on the wrong network. Switch to the configured network in your wallet.",
+                "warning"
+            );
             return;
         }
 
-        Wallet.openConnectModal();
-
-    } catch (error) {
-        console.error(
-            "[josjis Liquidity] Wallet connection failed:",
-            error
-        );
-
-        notify(
-            error?.message ||
-            "Unable to open wallet connection.",
-            "error"
-        );
-    }
-}
-
-// ============================================================
-// SHARED WALLET PROVIDER
-// ============================================================
-
-function initializeWalletProvider() {
-    if (typeof state.unsubscribeWalletProvider === "function") {
-        state.unsubscribeWalletProvider();
-        state.unsubscribeWalletProvider = null;
+        void Wallet.disconnectWallet().catch(error => {
+            console.error("[josjis Liquidity] Wallet disconnect failed:", error);
+            notify(error?.message || "Unable to disconnect wallet.", "error");
+        });
+        return;
     }
 
-    const unsubscribe = Wallet.subscribeProviders(providers => {
-        const provider = providers?.eip155 || null;
-
-        try {
-            if (!provider) {
-                Transaction.clearWalletSession();
-                return;
-            }
-
-            if (typeof provider.request !== "function") {
-                throw new Error("AppKit returned an invalid EIP-1193 wallet provider.");
-            }
-
-            Transaction.setWalletProvider(provider);
-        } catch (error) {
-            console.error(
-                "[josjis Liquidity] Shared wallet provider synchronization failed:",
-                error
-            );
-
-            notify(
-                error?.message || "Unable to synchronize the shared wallet provider.",
-                "error"
-            );
-        }
+    void Wallet.openConnectModal().catch(error => {
+        console.error("[josjis Liquidity] Wallet connection failed:", error);
+        notify(error?.message || "Unable to open wallet connection.", "error");
     });
-
-    if (typeof unsubscribe === "function") {
-        state.unsubscribeWalletProvider = unsubscribe;
-    }
 }
 
 // ============================================================
@@ -1346,9 +1282,8 @@ async function initializeApplication() {
 
         startStatisticsRefresh();
 
-        initializeWalletProvider();
+        await startCrossOriginWalletSync();
         initializeWallet();
-        startCrossOriginWalletSync();
         initializeEventListeners();
 
         state.initialized = true;
