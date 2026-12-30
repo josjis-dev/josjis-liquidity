@@ -352,9 +352,9 @@ The encoder is deliberately not a quote engine and does not calculate liquidity,
 
 Liquidity Center does not construct or submit Uniswap transactions. The action links open the Uniswap web application in a separate tab:
 
-- Create a position: https://app.uniswap.org/positions/create/v4
+- Open the configured pool: `https://app.uniswap.org/explore/pools/{network}/{poolId}`; the Add Liquidity link builds this URL from `network.rpcNetwork` and `liquidity.expectedPoolId` in the central configuration.
 - Manage positions: https://app.uniswap.org/positions
 
-Users must select and verify the Polygon network, JJS and the paired token, pool settings, price range, amounts, approvals, and transaction details in Uniswap before signing. The links do not preselect or guarantee a JJS/USDT0 pool. Uniswap availability and supported routes may change independently of this application.
+The Add Liquidity link opens the configured JJS/USDT0 Uniswap v4 pool detail page using the central Pool ID. Users must still verify the Polygon network, token pair, pool settings, price range, amounts, approvals, and transaction details in Uniswap before signing. The pool link does not itself create a position or guarantee that Uniswap will offer a supported add-liquidity flow for the pool. Uniswap availability and supported routes may change independently of this application.
 
 The josjis Liquidity Center remains a read-only dashboard for its configured pool and wallet session status. It does not receive transaction authority from Uniswap, and it does not verify transactions initiated on the external application.
