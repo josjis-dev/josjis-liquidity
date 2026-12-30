@@ -111,11 +111,13 @@ The application integrates with the centralized josjis infrastructure.
 
 - Use the central configuration as the source of truth.
 - Import only the required Web3 Core public modules.
-- Use the shared wallet infrastructure and unified AppKit provider subscription.
-- Register the AppKit EIP-1193 provider through the shared Core Transaction Manager.
-- Clear the shared transaction provider when AppKit reports that no wallet provider is active.
+- Use the central Wallet Broker hosted at `code.josjis.dev` for connect, disconnect, and session reads.
+- Receive only sanitized wallet session snapshots; never transfer provider or signer objects across origins.
+- Keep liquidity reads on the configured shared RPC infrastructure.
+- Route future liquidity transactions through the central broker after transaction operations are implemented and browser-tested.
 - Use the centralized RPC infrastructure.
 - Reuse the central header and footer.
+- Do not initialize a local AppKit wallet or a local transaction provider.
 - Avoid duplicating RPC configuration.
 - Avoid hardcoding contract addresses and pool parameters.
 - Do not silently replace missing or invalid configuration with fallback addresses.
